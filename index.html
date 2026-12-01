@@ -466,7 +466,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 Arial, Helvetica, sans-serif; }
-  header { background: linear-gradient(90deg, var(--bar), var(--bar2)); color: var(--bar-ink); padding: 14px 16px; border-bottom: 4px solid var(--hi); }
+  header { background: linear-gradient(90deg, var(--bar), var(--bar2)); color: var(--bar-ink); padding: 14px 16px; border-bottom: 8px solid var(--hi); }
   header h1 { margin: 0; font-size: 20px; }
   header p { margin: 2px 0 0; opacity: .85; font-size: 13px; }
   header { position: relative; }
@@ -489,7 +489,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     main { padding: 12px; }
   }
   /* ---- welcome page + Back/Home bar ---- */
-  .card.welcome { text-align: center; padding: 56px 24px; background: linear-gradient(135deg, var(--bar), var(--bar2)); color: var(--bar-ink); border: 0; border-bottom: 6px solid var(--hi); }
+  .card.welcome { text-align: center; padding: 56px 24px; background: linear-gradient(135deg, var(--bar), var(--bar2)); color: var(--bar-ink); border: 8px solid var(--hi); border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
   .card.welcome h2 { color: var(--bar-ink); font-size: 38px; margin: 0 0 10px; }
   .welcome .day { font-size: 22px; margin: 0 0 6px; }
   .welcome .wish { font-size: 22px; margin: 0 0 22px; color: var(--wish); font-weight: bold; }
@@ -656,6 +656,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   #tcBox tr.off td { opacity: .45; }
   #tcBox .warn { color: var(--danger); font-weight: bold; }
   [hidden] { display: none !important; }
+  /* ---- selected row: click a line, then use the keyboard ↑ ↓ keys ---- */
+  .pickable tbody tr { cursor: pointer; }
+  #rowMenu { position: fixed; z-index: 45; background: var(--card); color: var(--ink); border: 3px solid var(--hi); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.3); padding: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 230px; animation: fadein .12s ease; }
+  #rowMenu b { font-size: 13px; color: var(--brand); padding: 0 2px 2px; }
+  #rowMenu small { color: var(--muted); padding: 0 2px; }
+  #rowMenu .btn { text-align: left; }
+  @media print { #rowMenu { display: none !important; } }
+  .pickable tbody tr.sel td { background: #ffe58a !important; color: #111 !important; font-weight: bold; }
+  .pickable tbody tr.sel td:first-child { box-shadow: inset 5px 0 0 var(--bar); }
   .skins { display: flex; flex-wrap: wrap; gap: 10px; }
   .skins button { display: flex; align-items: center; gap: 10px; cursor: pointer; font: inherit; font-size: 14px; padding: 8px 14px 8px 8px;
     border: 2.5px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
@@ -701,7 +711,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <label>Staff Name<select id="eStaff"></select></label>
       <label>Days Worked<select id="eDays"></select></label>
       <label>Sick Leave (days)<select id="eSick"></select></label>
-      <label>OT Hours — Normal Day (×1.5)<select id="eOt"></select></label>
+      <label>Half Day Leave (no. of half days, deducted)<select id="eHalf"></select></label>
+      <label>OT Hours (×1.5)<select id="eOt"></select></label>
       <label hidden>OT Hours — Rest Day (×2)<select id="eOtRd"></select></label>
       <label hidden>OT Hours — Public Holiday (×3)<select id="eOtPh"></select></label>
       <label>Allowance (RM)<input id="eAllow" list="amtList" type="number" min="0" step="0.01" value="0"></label>
@@ -712,7 +723,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <label>PCB / Tax (RM) — 0 = auto<input id="ePcb" list="amtList" type="number" min="0" step="0.01" value="0"></label>
       <label>Medical (RM, deduct)<input id="eMed" list="amtList" type="number" min="0" step="0.01" value="0"></label>
       <label>Advance (RM)<input id="eAdv" list="amtList" type="number" min="0" step="0.01" value="0"></label>
-      <label>Other / Permit (RM)<input id="eOther" list="amtList" type="number" min="0" step="0.01" value="0"></label>
+      <label>Others (RM)<input id="eOther" list="amtList" type="number" min="0" step="0.01" value="0"></label>
     </div>
     <datalist id="amtList"></datalist>
     <div class="preview" id="ePreview"></div>
@@ -884,14 +895,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   <div class="card">
     <h2>How salary is calculated</h2>
     <div class="note">
-      Absent days = Working days − Days Worked − Sick Leave. Earned Basic = Basic − Absent days × Daily rate (Basic ÷ 26, or the staff's own daily rate).<br>
+      Absent days = Working days − Days Worked − Sick Leave. Earned Basic = Basic − Absent days × Daily rate (Basic ÷ 26, or the staff's own daily rate) − Half Day Leave × half the Daily rate.<br>
       OT Pay (Employment Act 1955) — hourly rate = Basic ÷ 26 ÷ 8. Normal day OT = hours × hourly × 1.5; Rest day OT = hours × hourly × 2; Public holiday OT = hours × hourly × 3. Gross = Earned Basic + OT Pay + Allowance.<br>
       EPF is on Earned Basic + Allowance (overtime is not EPF wages). SOCSO, EIS/SIP and Lindungan 24 Jam are on Earned Basic + Allowance + OT Pay.
       Official wage bands: EPF RM20 bands up to RM5,000, RM100 above, rounded up to RM1; SOCSO/EIS/L24J RM100 band mid-point, max RM5,950, to the nearest 5 sen.<br>
       PCB is automatic unless an amount is keyed in: yearly income (Gross × 12) less EPF (max RM4,000), self RM9,000, spouse RM4,000 (spouse not working) and RM2,000 per child,
       taxed at LHDN resident rates, less RM400 rebate if income ≤ RM35,000, ÷ 12. Non-resident = 30%. Set Tax status, Marital status and Children in Staff Master.
       This is an estimate — check against the LHDN e-PCB calculator when needed.<br>
-      Net Salary = Gross − (EPF + SOCSO + EIS + Lindungan 24 Jam + PCB + Medical + Advance + Other/Permit).
+      Net Salary = Gross − (EPF + SOCSO + EIS + Lindungan 24 Jam + PCB + Medical + Advance + Others).
     </div>
   </div>
 </section>
@@ -901,7 +912,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>window.PRELOAD = null;   // no staff data in the public copy — load your own with Settings → Restore backup</script>
 <script>
 const KEY = "dys-payroll-govot";
-const APP_VERSION = "DYS Payroll v2.0 — 1 Dec 2026";
+const APP_VERSION = "DYS Payroll v2.1 — 1 Dec 2026";
 const DEFAULTS = {
   company: "Your Company", month: "October 2026",
   workDays: 26, hoursDay: 8, otX: 1.5, rdX: 2, phX: 3, ceiling: 6000, epfThreshold: 5000,
@@ -997,7 +1008,9 @@ function calc(st, e) {
   const s = db.settings, basic = +st.basic || 0;
   const absent = Math.max(0, s.workDays - (+e.days || 0) - (+e.sick || 0));
   const daily = +st.dailyRate || r2(basic / s.workDays);
-  const earned = r2(Math.max(0, basic - absent * daily));
+  // Half Day Leave: each half day is deducted at half the daily rate (keyed in separately from Days Worked)
+  const halfDays = +e.half || 0, halfDed = r2(halfDays * daily / 2);
+  const earned = r2(Math.max(0, basic - absent * daily - halfDed));
   // OT as per Employment Act 1955 (Sec. 60/60A): hourly rate = Basic ÷ 26 ÷ normal hours per day,
   // normal day ×1.5, rest day ×2, public holiday ×3. Calculated automatically from Basic Salary.
   const hourly = basic / s.workDays / s.hoursDay;
@@ -1023,7 +1036,7 @@ function calc(st, e) {
   const pcbAuto = autoPcb(st, gross, epfEmp), pcbManual = +e.pcb > 0;
   const pcb = pcbManual ? +e.pcb : pcbAuto;
   const totalDed = r2(epfEmp + socsoEmp + eisEmp + l24 + pcb + med + adv + other);
-  return { basic, absent, earned, hourly: r2(hourly), otN, otR, otP, otPay, allow, gross, epfWage, socWage, pcbManual, epfEmp, epfEr, socsoEmp, socsoEr, eisEmp, eisEr, l24, pcb, med, adv, other,
+  return { basic, absent, halfDays, halfDed, absentDed: r2(absent * daily), earned, hourly: r2(hourly), otN, otR, otP, otPay, allow, gross, epfWage, socWage, pcbManual, epfEmp, epfEr, socsoEmp, socsoEr, eisEmp, eisEr, l24, pcb, med, adv, other,
            totalDed, net: r2(gross - totalDed), erTotal: r2(epfEr + socsoEr + eisEr) };
 }
 // Monthly Tax Deduction (PCB / MTD) estimate for a fixed monthly salary, LHDN resident rates (YA2025):
@@ -1050,7 +1063,7 @@ function autoPcb(st, gross, epfEmp) {
 }
 function defaultEntry(st) {
   const s = db.settings;
-  return { days: s.workDays, sick: 0, ot: 0, otRd: 0, otPh: 0, allow: +st.allow || 0, epf: st.epfCat || s.epf[0][0], socso: st.socsoCat || s.socso[0][0],
+  return { days: s.workDays, sick: 0, half: 0, ot: 0, otRd: 0, otPh: 0, allow: +st.allow || 0, epf: st.epfCat || s.epf[0][0], socso: st.socsoCat || s.socso[0][0],
            eis: st.eis || "Yes", l24: st.l24 || "Yes", pcb: +st.pcb || 0, med: 0, adv: 0, other: 0 };
 }
 // Every save creates a new record with its own Entry ID (PR-00001, PR-00002, ...). IDs are never reused.
@@ -1104,6 +1117,7 @@ function refreshDropdowns() {
 }
 opts($("eDays"), [...Array(32).keys()]);
 opts($("eSick"), [...Array(32).keys()]);
+opts($("eHalf"), [...Array(32).keys()]);
 ["eOt", "eOtRd", "eOtPh"].forEach(id => opts($(id), [...Array(201).keys()]));   // whole hours only
 $("amtList").innerHTML = [...[...Array(41).keys()].map(i => i * 25), ...[...Array(40).keys()].map(i => 1100 + i * 100)].map(v => `<option value="${v}">`).join("");
 
@@ -1128,11 +1142,11 @@ $("pgHome").disabled = true; $("pgWhere").textContent = "Home";
 $("wDate").textContent = new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // ---------------- key in
-const F = ["days", "sick", "ot", "otRd", "otPh", "allow", "epf", "socso", "eis", "l24", "pcb", "med", "adv", "other"];
+const F = ["days", "sick", "half", "ot", "otRd", "otPh", "allow", "epf", "socso", "eis", "l24", "pcb", "med", "adv", "other"];
 const fid = k => "e" + k[0].toUpperCase() + k.slice(1);
 function formEntry() { const e = {}; F.forEach(k => e[k] = $(fid(k)).value); return e; }
 function fillForm(e) {
-  e = e || { days: db.settings.workDays, sick: 0, ot: 0, otRd: 0, otPh: 0, allow: 0, epf: db.settings.epf[0][0], socso: db.settings.socso[0][0], eis: "Yes", l24: "Yes", pcb: 0, med: 0, adv: 0, other: 0 };
+  e = e || { days: db.settings.workDays, sick: 0, half: 0, ot: 0, otRd: 0, otPh: 0, allow: 0, epf: db.settings.epf[0][0], socso: db.settings.socso[0][0], eis: "Yes", l24: "Yes", pcb: 0, med: 0, adv: 0, other: 0 };
   F.forEach(k => {
     const el = $(fid(k)), v = e[k] ?? 0;
     if (el.tagName === "SELECT" && ![...el.options].some(o => o.value === String(v))) el.add(new Option(v, v));
@@ -1145,7 +1159,7 @@ function preview() {
   if (!st) { $("ePreview").innerHTML = db.staff.length ? `<div><span>Choose a staff name to begin.</span></div>`
     : `<div style="grid-column:1/-1"><span>No staff yet. Go to <b>Settings → Restore backup / load staff file</b> to load your staff list, or add staff in <b>Staff Master</b>.</span></div>`; return; }
   const c = calc(st, formEntry());
-  const items = [["Basic Salary", c.basic], ["Absent Days", c.absent], ["Earned Basic", c.earned], ["Hourly Rate", c.hourly], ["OT Normal ×1.5", c.otN], ["OT Rest Day ×2", c.otR], ["OT Public Hol ×3", c.otP], ["OT Pay", c.otPay], ["Gross Pay", c.gross],
+  const items = [["Basic Salary", c.basic], ["Absent Days", c.absent], ["Half Day Ded.", c.halfDed], ["Earned Basic", c.earned], ["Hourly Rate", c.hourly], ["OT Pay", c.otPay], ["Gross Pay", c.gross],
     ["EPF", c.epfEmp], ["SOCSO", c.socsoEmp], ["EIS / SIP", c.eisEmp], ["Lindungan 24 Jam", c.l24], [c.pcbManual ? "PCB (keyed in)" : "PCB (auto)", c.pcb], ["Total Deductions", c.totalDed], ["NET SALARY", c.net]];
   $("ePreview").innerHTML = items.map(([k, v]) => `<div><span>${k}</span><b>${k === "Absent Days" ? v : rm(v)}</b></div>`).join("");
 }
@@ -1168,17 +1182,17 @@ $("eSave").onclick = () => {
 $("eClear").onclick = () => { $("eStaff").value = ""; fillForm(); toast("Form cleared.", "info"); };
 
 // ---------------- list
-const COLS = [["No"], ["Emp ID"], ["Staff Name"], ["Group"], ["Basic", "basic"], ["Days"], ["Sick"], ["Absent"], ["OT Hrs Normal"], ["OT Hrs Rest Day"], ["OT Hrs Public Hol"],
-  ["Allowance", "allow"], ["Earned Basic", "earned"], ["OT Normal ×1.5", "otN"], ["OT Rest Day ×2", "otR"], ["OT Public Hol ×3", "otP"], ["OT Pay", "otPay"], ["Gross", "gross"],
+const COLS = [["No"], ["Emp ID"], ["Staff Name"], ["Group"], ["Basic", "basic"], ["Days"], ["Sick"], ["Absent"], ["Half Days"], ["OT Hrs Normal"], ["OT Hrs Rest Day"], ["OT Hrs Public Hol"],
+  ["Half Day Ded.", "halfDed"], ["Allowance", "allow"], ["Earned Basic", "earned"], ["OT Normal ×1.5", "otN"], ["OT Rest Day ×2", "otR"], ["OT Public Hol ×3", "otP"], ["OT Pay", "otPay"], ["Gross", "gross"],
   ["EPF", "epfEmp"], ["EPF Empr", "epfEr"], ["SOCSO", "socsoEmp"], ["SOCSO Empr", "socsoEr"], ["EIS/SIP", "eisEmp"], ["EIS Empr", "eisEr"],
-  ["L. 24 Jam", "l24"], ["PCB", "pcb"], ["Medical", "med"], ["Advance", "adv"], ["Other/ Permit", "other"],
+  ["L. 24 Jam", "l24"], ["PCB", "pcb"], ["Medical", "med"], ["Advance", "adv"], ["Others", "other"],
   ["Total Ded.", "totalDed"], ["NET SALARY", "net"], ["Empr Contrib.", "erTotal"], ["Entry ID"]];
-const CNT = [5, 6, 7, 8, 9, 10];          // count-like columns (no RM format)
+const CNT = [5, 6, 7, 8, 9, 10, 11];          // count-like columns (no RM format)
 const NETC = COLS.findIndex(c => c[1] === "net");
 function tableData() {
   const rs = rows();
-  const body = rs.map(({ st, e, c }, i) => [i + 1, st.id, st.name + (isActive(st) ? "" : " (Resigned)"), st.group || "", c.basic, +e.days, +e.sick, c.absent, +e.ot || 0, +e.otRd || 0, +e.otPh || 0,
-    c.allow, c.earned, c.otN, c.otR, c.otP, c.otPay, c.gross, c.epfEmp, c.epfEr, c.socsoEmp, c.socsoEr, c.eisEmp, c.eisEr, c.l24, c.pcb, c.med, c.adv, c.other,
+  const body = rs.map(({ st, e, c }, i) => [i + 1, st.id, st.name + (isActive(st) ? "" : " (Resigned)"), st.group || "", c.basic, +e.days, +e.sick, c.absent, +e.half || 0, +e.ot || 0, +e.otRd || 0, +e.otPh || 0,
+    c.halfDed, c.allow, c.earned, c.otN, c.otR, c.otP, c.otPay, c.gross, c.epfEmp, c.epfEr, c.socsoEmp, c.socsoEr, c.eisEmp, c.eisEr, c.l24, c.pcb, c.med, c.adv, c.other,
     c.totalDed, c.net, c.erTotal, e.rid || ""]);
   const tot = COLS.map((col, j) => (col[1] || CNT.includes(j)) ? r2(body.reduce((a, r) => a + r[j], 0)) : "");
   tot[2] = `TOTAL (${body.length} staff)`;
@@ -1305,16 +1319,16 @@ function slipHTML(st, e) {
     <table class="info">
       <tr><td>Name</td><td>${esc(st.name)}</td><td>Emp ID</td><td>${esc(st.id)}</td></tr>
       <tr><td>Group</td><td>${esc(st.group || "")}${st.desig ? " / " + esc(st.desig) : ""}</td><td>EPF / SOCSO No</td><td>${esc(st.epfNo || "-")} / ${esc(st.socsoNo || "-")}</td></tr>
-      <tr><td>Bank</td><td>${esc(st.bank || "-")} ${esc(st.acc || "")}</td><td>Days/Sick/Absent</td><td>${e.days} / ${e.sick} / ${c.absent}</td></tr>
-      <tr><td>OT hours</td><td colspan="3">Normal ${+e.ot || 0} · Rest day ${+e.otRd || 0} · Public holiday ${+e.otPh || 0} (hourly rate RM ${rm(c.hourly)})</td></tr>
+      <tr><td>Bank</td><td>${esc(st.bank || "-")} ${esc(st.acc || "")}</td><td>Days/Sick/Absent/Half</td><td>${e.days} / ${e.sick} / ${c.absent} / ${c.halfDays}</td></tr>
+      <tr><td>OT hours</td><td colspan="3">${(+e.ot || 0) + (+e.otRd || 0) + (+e.otPh || 0)} hrs (hourly rate RM ${rm(c.hourly)})</td></tr>
     </table>
     <div class="two">
       <table><thead><tr><th colspan="2">EARNINGS (RM)</th></tr></thead><tbody>
-        ${line("Basic Salary", c.basic)}${line("Less: Absent", c.earned - c.basic)}${line("OT Normal Day ×1.5", c.otN)}${line("OT Rest Day ×2", c.otR)}${line("OT Public Holiday ×3", c.otP)}${line("Allowance", c.allow)}</tbody>
+        ${line("Basic Salary", c.basic)}${line("Less: Absent", -c.absentDed)}${c.halfDays ? line(`Less: Half Day Leave (${c.halfDays})`, -c.halfDed) : ""}${line("Overtime Pay", c.otPay)}${line("Allowance", c.allow)}</tbody>
         <tfoot>${line("Gross Pay", c.gross)}</tfoot></table>
       <table><thead><tr><th colspan="2">DEDUCTIONS (RM)</th></tr></thead><tbody>
         ${line("EPF", c.epfEmp)}${line("SOCSO", c.socsoEmp)}${line("EIS / SIP", c.eisEmp)}${line("Lindungan 24 Jam", c.l24)}
-        ${line("PCB (Tax)", c.pcb)}${line("Medical", c.med)}${line("Advance", c.adv)}${line("Other / Permit", c.other)}</tbody>
+        ${line("PCB (Tax)", c.pcb)}${line("Advance", c.adv)}${line("Others", c.other)}</tbody>
         <tfoot>${line("Total Deductions", c.totalDed)}</tfoot></table>
     </div>
     <div class="net"><span>NET SALARY</span><b>RM ${rm(c.net)}</b></div>
@@ -1355,18 +1369,17 @@ function drawSlip(doc, st, e, top) {
     columnStyles: { 0: { textColor: 90, cellWidth: 22 }, 1: { fontStyle: "bold", cellWidth: 73 }, 2: { textColor: 90, cellWidth: 30 }, 3: { fontStyle: "bold" } },
     body: [["Name", st.name, "Emp ID", st.id],
            ["Group", (st.group || "") + (st.desig ? " / " + st.desig : ""), "EPF / SOCSO No", `${st.epfNo || "-"} / ${st.socsoNo || "-"}`],
-           ["Bank", ((st.bank || "-") + " " + (st.acc || "")).trim(), "Days/Sick/Absent", `${e.days} / ${e.sick} / ${c.absent}`],
-           ["OT hours", `Normal ${+e.ot || 0} · Rest day ${+e.otRd || 0} · Public holiday ${+e.otPh || 0}`, "Hourly rate", "RM " + rm(c.hourly)]] });
+           ["Bank", ((st.bank || "-") + " " + (st.acc || "")).trim(), "Days/Sick/Absent/Half", `${e.days} / ${e.sick} / ${c.absent} / ${c.halfDays}`],
+           ["OT hours", `${(+e.ot || 0) + (+e.otRd || 0) + (+e.otPh || 0)} hrs`, "Hourly rate", "RM " + rm(c.hourly)]] });
   const y = doc.lastAutoTable.finalY + 1.5, half = (W - 6) / 2;
   const box = (x, title, lines, foot) => doc.autoTable({ startY: y, margin: { left: x, right: 210 - x - half }, tableWidth: half,
     head: [[title, "RM"]], body: lines.map(([a, b]) => [a, rm(b)]), foot: [[foot[0], rm(foot[1])]],
     styles: { fontSize: 8, cellPadding: 1.05 }, headStyles: { fillColor: [31, 56, 100] }, footStyles: { fillColor: [226, 239, 218], textColor: 0 },
     didParseCell: d => { if (d.column.index === 1) d.cell.styles.halign = "right"; } });
-  box(L, "EARNINGS", [["Basic Salary", c.basic], ["Less: Absent", c.earned - c.basic], ["OT Normal Day ×1.5", c.otN], ["OT Rest Day ×2", c.otR],
-    ["OT Public Holiday ×3", c.otP], ["Allowance", c.allow]], ["Gross Pay", c.gross]);
+  box(L, "EARNINGS", [["Basic Salary", c.basic], ["Less: Absent", -c.absentDed], ...(c.halfDays ? [[`Less: Half Day Leave (${c.halfDays})`, -c.halfDed]] : []), ["Overtime Pay", c.otPay], ["Allowance", c.allow]], ["Gross Pay", c.gross]);
   const y1 = doc.lastAutoTable.finalY;
   box(L + half + 6, "DEDUCTIONS", [["EPF", c.epfEmp], ["SOCSO", c.socsoEmp], ["EIS / SIP", c.eisEmp], ["Lindungan 24 Jam", c.l24], ["PCB (Tax)", c.pcb],
-    ["Medical", c.med], ["Advance", c.adv], ["Other / Permit", c.other]], ["Total Deductions", c.totalDed]);
+    ["Advance", c.adv], ["Others", c.other]], ["Total Deductions", c.totalDed]);
   const ny = Math.max(y1, doc.lastAutoTable.finalY) + 3;
   doc.setFillColor(31, 56, 100); doc.rect(L, ny, W, 9, "F");
   doc.setTextColor(255); doc.setFont(undefined, "bold"); doc.setFontSize(11);
@@ -1567,11 +1580,11 @@ function recordRows() {
 const when = iso => new Date(iso).toLocaleString("en-MY", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 function renderRecords() {
   const rs = recordRows();
-  $("recTable").innerHTML = `<thead><tr><th>Entry ID</th><th>Saved on</th><th>Month</th><th>Emp ID</th><th>Staff Name</th><th>Days</th><th>Sick</th><th>OT Hrs</th><th>Gross</th><th>Deductions</th><th>Net Salary</th><th>Status</th></tr></thead><tbody>` +
+  $("recTable").innerHTML = `<thead><tr><th>Entry ID</th><th>Saved on</th><th>Month</th><th>Emp ID</th><th>Staff Name</th><th>Days</th><th>Sick</th><th>Half Days</th><th>OT Hrs</th><th>Gross</th><th>Deductions</th><th>Net Salary</th><th>Status</th></tr></thead><tbody>` +
     (rs.length ? rs.map(({ r, status }) => `<tr${status === "Current" ? "" : ' style="opacity:.6"'}><td><b>${esc(r.rid)}</b></td><td>${esc(when(r.at))}</td><td>${esc(r.month)}</td>
-      <td>${esc(r.staffId)}</td><td>${esc(r.name)}</td><td class="c">${esc(r.entry.days)}</td><td class="c">${esc(r.entry.sick)}</td><td class="c">${esc((+r.entry.ot || 0) + (+r.entry.otRd || 0) + (+r.entry.otPh || 0))}</td>
+      <td>${esc(r.staffId)}</td><td>${esc(r.name)}</td><td class="c">${esc(r.entry.days)}</td><td class="c">${esc(r.entry.sick)}</td><td class="c">${esc(+r.entry.half || 0)}</td><td class="c">${esc((+r.entry.ot || 0) + (+r.entry.otRd || 0) + (+r.entry.otPh || 0))}</td>
       <td class="n">${rm(r.gross)}</td><td class="n">${rm(r.totalDed)}</td><td class="n net">${rm(r.net)}</td><td class="c">${status}</td></tr>`).join("")
-      : `<tr><td colspan="12" class="c">No saved records yet.</td></tr>`) + "</tbody>";
+      : `<tr><td colspan="13" class="c">No saved records yet.</td></tr>`) + "</tbody>";
 }
 $("rSearch").addEventListener("input", renderRecords);
 $("rShow").onchange = renderRecords;
@@ -1579,8 +1592,8 @@ function recordsWb() {
   const rs = recordRows();
   if (!rs.length) return null;
   const ws = XLSX.utils.json_to_sheet(rs.map(({ r, status }) => ({ "Entry ID": r.rid, "Saved on": when(r.at), Month: r.month, "Emp ID": r.staffId,
-    "Staff Name": r.name, Days: +r.entry.days, Sick: +r.entry.sick, "OT Hrs Normal": +r.entry.ot || 0, "OT Hrs Rest Day": +r.entry.otRd || 0, "OT Hrs Public Hol": +r.entry.otPh || 0, Allowance: +r.entry.allow || 0, PCB: +r.entry.pcb || 0,
-    Medical: +r.entry.med || 0, Advance: +r.entry.adv || 0, "Other/Permit": +r.entry.other || 0, Gross: r.gross, Deductions: r.totalDed, "Net Salary": r.net, Status: status })));
+    "Staff Name": r.name, Days: +r.entry.days, Sick: +r.entry.sick, "Half Day Leave": +r.entry.half || 0, "OT Hrs Normal": +r.entry.ot || 0, "OT Hrs Rest Day": +r.entry.otRd || 0, "OT Hrs Public Hol": +r.entry.otPh || 0, Allowance: +r.entry.allow || 0, PCB: +r.entry.pcb || 0,
+    Medical: +r.entry.med || 0, Advance: +r.entry.adv || 0, "Others": +r.entry.other || 0, Gross: r.gross, Deductions: r.totalDed, "Net Salary": r.net, Status: status })));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Saved Records");
   return wb;
 }
@@ -1636,6 +1649,96 @@ function viewExcel(wb, name) {
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && $("viewer")) closeViewer(); });
 
 function render() { renderList(); renderSlip(); renderStaff(); renderSettings(); renderRecords(); renderCompany(); }
+
+// ---------------- row highlight: click a line to highlight it, then ↑ / ↓ on the keyboard move up and down
+const PICK = { listTable: 1, recTable: 0, staffTable: 0, resignedTable: 0 };   // which column identifies a row
+const picked = {};                                                              // table id -> key of the highlighted row
+const pickRows = t => [...t.tBodies[0]?.rows || []].filter(r => r.cells.length > 1);
+let pickTable = null;
+function pickRow(t, tr, scroll) {
+  t.querySelectorAll("tbody tr.sel").forEach(r => r.classList.remove("sel"));
+  if (!tr) { delete picked[t.id]; return; }
+  tr.classList.add("sel"); picked[t.id] = tr.cells[PICK[t.id]].textContent.trim(); pickTable = t;
+  if (scroll) tr.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+Object.keys(PICK).forEach(id => {
+  const t = $(id); t.classList.add("pickable");
+  t.addEventListener("click", ev => { const tr = ev.target.closest("tbody tr"); if (tr && pickRows(t).includes(tr)) pickRow(t, tr, false); });
+  // the table is redrawn after every change: highlight the same line again
+  new MutationObserver(() => {
+    const key = picked[id]; if (key == null) return;
+    const tr = pickRows(t).find(r => r.cells[PICK[id]].textContent.trim() === key);
+    if (tr) tr.classList.add("sel"); else delete picked[id];
+  }).observe(t, { childList: true, subtree: true });
+});
+// ---------------- click a staff in Staff Payroll List / Saved Records -> option to open the payslip
+function slipFor(t, tr) {
+  if (t.id === "listTable") {
+    const id = tr.cells[1].textContent.trim(), st = db.staff.find(s => s.id === id), e = db.entries[id];
+    return st && e ? { st, e, month: db.settings.month, current: true } : null;
+  }
+  const r = (db.records || []).find(x => x.rid === tr.cells[0].textContent.trim()); if (!r) return null;
+  const st = db.staff.find(s => s.id === r.staffId);
+  return st ? { st, e: r.entry, month: r.month, current: recStatus(r) === "Current" } : null;
+}
+function slipPdfFor(info) {   // draw with the record's own month
+  const keep = db.settings.month; db.settings.month = info.month;
+  try { const doc = new jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a5" }); drawSlip(doc, info.st, info.e, 0); return { doc, name: slipName(info.st) }; }
+  finally { db.settings.month = keep; }
+}
+function openSlipFor(info) {
+  closeRowMenu();
+  if (info.current) { showTab("slip"); $("sStaff").value = info.st.id; renderSlip(); toast(`Payslip — ${info.st.name}`, "info"); }
+  else if (!noPdf()) { const r = slipPdfFor(info); viewPdf(r.doc, r.name); }
+}
+function closeRowMenu() { $("rowMenu")?.remove(); }
+function showRowMenu(t, tr, x, y) {
+  closeRowMenu();
+  const info = slipFor(t, tr);
+  if (!info) return toast("This staff has no payslip (staff deleted).", "err");
+  document.body.insertAdjacentHTML("beforeend", `<div id="rowMenu" role="menu"><b>${esc(info.st.name)} (${esc(info.st.id)})</b>
+    <small>${esc(info.month)} · ${esc(info.e.rid || "")}${info.current ? "" : " · old record"}</small>
+    <button class="btn ok" data-m="open">▤ Open payslip</button>
+    <button class="btn alt" data-m="pdf">View payslip (PDF)</button>
+    <button class="btn alt" data-m="save">Save payslip (PDF)…</button>
+    <button class="btn alt sm" data-m="close">✕ Close</button></div>`);
+  const m = $("rowMenu"), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(x + 12, innerWidth - w - 8)) + "px";
+  m.style.top = Math.max(8, Math.min(y + 12, innerHeight - h - 8)) + "px";
+  m.querySelector('[data-m="open"]').onclick = () => openSlipFor(info);
+  m.querySelector('[data-m="pdf"]').onclick = () => { closeRowMenu(); if (!noPdf()) { const r = slipPdfFor(info); viewPdf(r.doc, r.name); } };
+  m.querySelector('[data-m="save"]').onclick = () => { closeRowMenu(); if (!noPdf()) { const r = slipPdfFor(info); saveFile(r.doc.output("blob"), r.name, "pdf"); } };
+  m.querySelector('[data-m="close"]').onclick = closeRowMenu;
+  m.querySelector('[data-m="open"]').focus();
+}
+["listTable", "recTable"].forEach(id => $(id).addEventListener("click", ev => {
+  const tr = ev.target.closest("tbody tr");
+  if (!tr || ev.target.closest("button, a, input, select") || !pickRows($(id)).includes(tr)) return;
+  showRowMenu($(id), tr, ev.clientX, ev.clientY);
+}));
+document.addEventListener("click", ev => { if ($("rowMenu") && !ev.target.closest("#rowMenu, #listTable tbody, #recTable tbody")) closeRowMenu(); });
+window.addEventListener("scroll", closeRowMenu, { passive: true });
+document.querySelectorAll("nav button, #pgBack, #pgHome").forEach(b => b.addEventListener("click", closeRowMenu));
+document.addEventListener("keydown", ev => {
+  // Enter on a highlighted line opens its payslip
+  if (ev.key === "Enter" && pickTable && ["listTable", "recTable"].includes(pickTable.id) && !$("viewer") && !$("gate") && !$("askBox")
+      && !(ev.target.closest && ev.target.closest("input, select, textarea, button")) && !pickTable.closest("section").classList.contains("hide")) {
+    const tr = pickTable.querySelector("tbody tr.sel"), info = tr && slipFor(pickTable, tr);
+    if (info) { ev.preventDefault(); openSlipFor(info); }
+    return;
+  }
+  if (ev.key === "Escape" && $("rowMenu")) { closeRowMenu(); return; }
+  if (["ArrowDown", "ArrowUp"].includes(ev.key)) closeRowMenu();
+  if (!["ArrowDown", "ArrowUp", "Escape"].includes(ev.key) || !pickTable || $("viewer") || $("gate") || $("askBox")) return;
+  if (ev.target.closest && ev.target.closest("input, select, textarea")) return;
+  if (pickTable.closest("section").classList.contains("hide")) return;
+  const rs = pickRows(pickTable), cur = rs.findIndex(r => r.classList.contains("sel"));
+  if (ev.key === "Escape") { pickRow(pickTable, null); return; }
+  if (cur < 0) return;
+  const next = rs[Math.max(0, Math.min(rs.length - 1, cur + (ev.key === "ArrowDown" ? 1 : -1)))];
+  ev.preventDefault();
+  pickRow(pickTable, next, true);
+});
 $("appVer").textContent = APP_VERSION;
 autoAdvance(document.querySelector("#tab-entry .grid"), $("eSave"));
 autoAdvance(document.querySelector("#tab-staff .grid"), $("mSave"));
