@@ -711,7 +711,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   <div class="card">
     <h2>Key in monthly attendance &amp; deductions</h2>
     <div class="grid">
-      <label>Staff Name<select id="eStaff"></select></label>
+      <label>Staff Name<input id="eName" list="eNameList" autocomplete="off" placeholder="Pick or type staff name — type over it to correct"><select id="eStaff" hidden></select></label>
+      <datalist id="eNameList"></datalist>
+      <label>Thumb Clock No<input id="eClock" inputmode="numeric" autocomplete="off" placeholder="e.g. 5"></label>
+      <label>Thumb Clock Nickname<input id="eNick" autocomplete="off" placeholder="name on the clock"></label>
       <label>Days Worked<select id="eDays"></select></label>
       <label>Sick Leave (days)<select id="eSick"></select></label>
       <label>Half Day Leave (no. of half days, deducted)<select id="eHalf"></select></label>
@@ -932,7 +935,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>window.PRELOAD = {"settings": {"company": "DYS Metal Engineering Sdn Bhd", "month": "October 2026", "workDays": 26, "hoursDay": 8, "otX": 1.5, "ceiling": 6000, "epfThreshold": 5000, "epf": [["Below 60 (11%)", 11.0, 13.0, 12.0], ["60 & above", 0.0, 4.0, 4.0], ["Foreign worker (2%)", 2.0, 2.0, 2.0], ["Not contributing", 0.0, 0.0, 0.0]], "socso": [["Cat 1 (below 60)", 0.5, 1.75], ["Cat 2 (60 & above)", 0.0, 1.25], ["Foreign worker (1.25%)", 0.0, 1.25], ["Not contributing", 0.0, 0.0]], "eis": [["Yes", 0.2, 0.2], ["No", 0.0, 0.0]], "l24": [["Yes", 0.75], ["No", 0.0]]}, "staff": [], "entries": {}};</script>
 <script>
 const KEY = "dys-payroll-govot";
-const APP_VERSION = "DYS Payroll v2.16 — 2 Dec 2026";
+const APP_VERSION = "DYS Payroll v2.20 — 2 Dec 2026";
 const DEFAULTS = {
   company: "Your Company", month: "October 2026",
   workDays: 26, hoursDay: 8, otX: 1.5, rdX: 2, phX: 3, ceiling: 6000, epfThreshold: 5000,
@@ -1129,9 +1132,12 @@ function refreshDropdowns() {
   const active = db.staff.filter(isActive), finalPay = db.staff.filter(s => !isActive(s) && db.entries[s.id]);
   const groups = [...new Set(active.map(s => s.group || "Staff"))];
   const opt = s => `<option value="${esc(s.id)}">${esc(lab(s))}${db.entries[s.id] ? " ✓" : ""}</option>`;
+  const keepSel = $("eStaff").value;
+  $("eNameList").innerHTML = [...active, ...finalPay].map(s => `<option value="${esc(lab(s))}">`).join("");
   $("eStaff").innerHTML = `<option value="">— Select staff —</option>` + groups.map(g =>
     `<optgroup label="${esc(g)}">` + active.filter(s => (s.group || "Staff") === g).map(opt).join("") + `</optgroup>`).join("") +
     (finalPay.length ? `<optgroup label="Resigned (final salary)">${finalPay.map(opt).join("")}</optgroup>` : "");
+  $("eStaff").value = keepSel;
   const done = rows().map(r => r.st);
   $("sStaff").innerHTML = done.length ? done.map(s => `<option value="${esc(s.id)}">${esc(lab(s))}</option>`).join("") : `<option value="">No payroll saved yet</option>`;
   const s = db.settings;
@@ -1180,8 +1186,16 @@ function fillForm(e) {
     if (el.tagName === "SELECT" && ![...el.options].some(o => o.value === String(v))) el.add(new Option(v, v));
     el.value = v;
   });
+  const cs = db.staff.find(s => s.id === $("eStaff").value);
+  $("eClock").value = cs?.clockNo ?? ""; $("eNick").value = cs?.nick ?? ""; $("eName").value = cs?.name ?? "";
   preview();
 }
+// typing a clock number picks that staff
+$("eClock").addEventListener("change", () => {
+  const no = $("eClock").value.trim(); if (!no) return;
+  const hit = db.staff.find(s => String(s.clockNo ?? "") === no);
+  if (hit && hit.id !== $("eStaff").value) { $("eStaff").value = hit.id; $("eStaff").onchange(); }
+});
 function preview() {
   const st = db.staff.find(s => s.id === $("eStaff").value);
   if (!st) { $("ePreview").innerHTML = db.staff.length ? `<div><span>Choose a staff name to begin.</span></div>`
@@ -1200,13 +1214,32 @@ $("eSave").onclick = () => {
   if ((+e.days) + (+e.sick) > 31) return toast("Days Worked + Sick Leave cannot exceed 31.", "err");
   if (["allow", "pcb", "med", "adv", "other"].some(k => +e[k] < 0)) return toast("Amounts cannot be negative.", "err");
   const st = db.staff.find(x => x.id === id);
+  const cno = $("eClock").value.trim(), cnick = $("eNick").value.trim(), cname = $("eName").value.trim();
+  if (!cname) return toast("Staff name cannot be empty.", "err");
+  const dup = cno && db.staff.find(x => x.id !== id && String(x.clockNo ?? "") === cno);
+  if (dup) return toast(`Clock No ${cno} is already used by ${dup.name}.`, "err");
+  st.clockNo = cno; st.nick = cnick;
+  const renamed = cname !== st.name && cname !== `${st.name} (${st.id})` ? st.name : null;
+  if (renamed) { st.name = cname; if (+st.basic > 0) st.needsName = false; }
   const replaced = db.entries[id] && db.entries[id].rid;
   const rid = newRecord(st, e);
   db.entries[id] = e; save(); refreshDropdowns();
   flash($("ePreview"));
-  toast(`Saved as ${rid} — ${st.name}, net RM ${rm(calc(st, e).net)}${replaced ? ` (replaces ${replaced})` : ""}`);
-  setTimeout(() => { $("eStaff").value = ""; fillForm(); $("eStaff").focus(); }, 400);
+  toast(`Saved as ${rid} — ${st.name}, net RM ${rm(calc(st, e).net)}${replaced ? ` (replaces ${replaced})` : ""}${renamed ? `. Name corrected from ${renamed}` : ""}`);
+  setTimeout(() => { $("eStaff").value = ""; fillForm(); $("eName").focus(); }, 400);
 };
+// Staff Name box: pick from the list ("Name (ID)"), or type over the picked name to correct it (saved with Save to payroll)
+$("eName").addEventListener("input", () => {
+  const v = $("eName").value.trim(), m = v.match(/\(([^()]+)\)$/);
+  const hit = m && db.staff.find(s => s.id === m[1] && v === `${s.name} (${s.id})`);
+  if (hit) { $("eStaff").value = hit.id; $("eStaff").onchange(); }
+});
+$("eName").addEventListener("change", () => {
+  if ($("eStaff").value) return;
+  const v = $("eName").value.trim().toLowerCase(); if (!v) return;
+  const hit = db.staff.filter(isActive).find(s => s.name.toLowerCase() === v || String(s.nick || "").toLowerCase() === v);
+  if (hit) { $("eStaff").value = hit.id; $("eStaff").onchange(); }
+});
 $("eClear").onclick = () => { $("eStaff").value = ""; fillForm(); toast("Form cleared.", "info"); };
 
 // ---------------- list
@@ -1252,7 +1285,7 @@ function renderList(forceFull) {
   });
   $("listTable").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
     document.querySelector('nav button[data-tab="entry"]').click();
-    $("eStaff").value = b.dataset.edit; fillForm(db.entries[b.dataset.edit]); flash($("eStaff").closest(".card")); toast("Editing — change the values and click Save.", "info");
+    $("eStaff").value = b.dataset.edit; fillForm(db.entries[b.dataset.edit]); flash($("eName").closest(".card")); toast("Editing — change the values and click Save.", "info");
   });
 }
 $("bAddAll").onclick = async () => {
@@ -2116,6 +2149,7 @@ async function applyThumb(data, fileName) {
     if ((+e.days) + (+e.sick || 0) > 31) e.sick = Math.max(0, 31 - e.days);
     newRecord(st, e); db.entries[st.id] = e;
   });
+  db.settings.clockDone = { month: db.settings.month, file: fileName, at: new Date().toISOString() };
   save(); refreshDropdowns(); render();
   const need = db.staff.filter(s => s.needsName).length;
   if (curTab() === "calc") {
@@ -2130,6 +2164,18 @@ async function applyThumb(data, fileName) {
 }
 // Menu "Attach Clock": open the Calculate Salary page and pick the clock file straight away
 $("navClock").onclick = () => { showTab("calc"); $("navClockFile").click(); };
+// warn when the clock file for this payroll month was already uploaded (accidental second press)
+document.querySelectorAll(".tcFile").forEach(inp => inp.addEventListener("click", async ev => {
+  const c = db.settings.clockDone;
+  if (inp._ok || !c || c.month !== db.settings.month) return;
+  ev.preventDefault();
+  const when = new Date(c.at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  if (!await ask("Clock file already uploaded", `The clock file for ${c.month} was already uploaded on ${when} (${c.file}). ` +
+    "Uploading again will replace the days and OT in this month's payroll. Upload again?", { ok: "Upload again", danger: true })) {
+    toast("Clock file not uploaded again.", "info"); return;
+  }
+  inp._ok = true; inp.click(); inp._ok = false;
+}));
 document.querySelectorAll(".tcFile").forEach(inp => inp.onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
   if (noXlsx()) return;
