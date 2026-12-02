@@ -684,6 +684,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <div class="layout">
 <nav aria-label="Menu">
   <button data-tab="entry"><span class="ic">✎</span><span>Key In Payroll</span></button>
+  <button id="navClock" type="button"><span class="ic">⏱</span><span>Attach Clock File</span></button>
+  <input class="tcFile" id="navClockFile" type="file" accept=".xls,.xlsx" hidden>
+  <button data-tab="calc"><span class="ic">∑</span><span>Calculate Salary</span></button>
   <button data-tab="list"><span class="ic">☰</span><span>Staff Payroll List</span></button>
   <button data-tab="slip"><span class="ic">▤</span><span>Payslip</span></button>
   <button data-tab="records"><span class="ic">⧉</span><span>Saved Records</span></button>
@@ -729,7 +732,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div class="preview" id="ePreview"></div>
     <div class="btns">
       <button class="btn ok" id="eSave">Save to payroll</button>
-      <label class="btn" style="flex-direction:row;color:var(--brand-ink);font-size:14px;cursor:pointer">⏱ Attach Thumb Clock File<input class="tcFile" type="file" accept=".xls,.xlsx" hidden></label>
       <button class="btn alt" id="eClear">Clear form</button>
     </div>
     <p class="muted">Picking a staff loads their saved entry (or their usual defaults) so you only change what is different this month.</p>
@@ -737,12 +739,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 </section>
 
 <!-- ============ LIST ============ -->
+<section id="tab-calc" class="hide">
+  <div class="card">
+    <h2 id="calcTitle">Calculate Salary</h2>
+    <p class="note">Attach the thumb clock file. The staff list is updated by clock number, days worked and OT go into this month's payroll,
+      and each staff's salary is calculated below — EPF, SOCSO, EIS, Lindungan 24 Jam, PCB and net salary.</p>
+    <div class="btns noprint" style="margin:0 0 12px">
+      <label class="btn ok" style="flex-direction:row;color:#fff;font-size:14px;cursor:pointer">⏱ Attach Thumb Clock File<input class="tcFile" type="file" accept=".xls,.xlsx" hidden></label>
+      <button class="btn alt" id="cToList">Open Staff Payroll List</button>
+    </div>
+    <div class="scroll"><table id="calcTable"></table></div>
+    <p class="muted">All amounts in RM. Staff marked ⚠ need their full name and basic salary — click the name to add them once.</p>
+  </div>
+</section>
+
 <section id="tab-list" class="hide">
   <div class="card printme">
     <h2 id="listTitle">Staff Payroll List</h2>
     <div class="btns noprint" style="margin:0 0 12px">
       <button class="btn ok" id="bAddAll">Add all staff with usual values</button>
-      <label class="btn" style="flex-direction:row;color:var(--brand-ink);font-size:14px;cursor:pointer">⏱ Attach Thumb Clock File<input class="tcFile" type="file" accept=".xls,.xlsx" hidden></label>
+      <button class="btn alt" id="bCols">Show all columns</button>
       <button class="btn" id="bPdfView">View PDF</button>
       <button class="btn" id="bPdf">Save PDF…</button>
       <button class="btn" id="bXlsxView">View Excel</button>
@@ -796,6 +812,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div class="grid">
       <label>Emp ID<input id="mId"></label>
       <label>Staff Name<input id="mName"></label>
+      <label>Thumb Clock No<input id="mClock" placeholder="e.g. 5"></label>
       <label>Thumb Clock Nickname<input id="mNick" placeholder="e.g. ali"></label>
       <label>Group<select id="mGroup"><option>Office Staff</option><option>Director</option><option>Permit Workers</option><option>Pallet Workers</option><option>Kivas Workers</option></select></label>
       <label>Designation<input id="mDesig"></label>
@@ -844,7 +861,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <label class="btn ok" style="flex-direction:row;color:#fff;font-size:14px;cursor:pointer">Restore backup / load staff file<input id="dRestore" type="file" accept=".json" hidden></label>
       <button class="btn" id="dBackup">Backup (choose where to save)…</button>
       <button class="btn alt" id="dNewMonth">Start new month (saved records are kept)</button>
+      <button class="btn danger" id="dWipe">Delete all staff data</button>
     </div>
+    <label style="flex-direction:row;align-items:center;gap:8px;margin-top:12px;display:flex"><input type="checkbox" id="dAutoMonth" style="width:auto">
+      Start a new month automatically on the 1st of every month (the payroll list is cleared; Saved Records are kept)</label>
   </div>
   <div class="card">
     <h2>Admin login</h2>
@@ -909,15 +929,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 </main>
 </div>
 
-<script>window.PRELOAD = null;   // no staff data in the public copy — load your own with Settings → Restore backup</script>
+<script>window.PRELOAD = {"settings": {"company": "DYS Metal Engineering Sdn Bhd", "month": "October 2026", "workDays": 26, "hoursDay": 8, "otX": 1.5, "ceiling": 6000, "epfThreshold": 5000, "epf": [["Below 60 (11%)", 11.0, 13.0, 12.0], ["60 & above", 0.0, 4.0, 4.0], ["Foreign worker (2%)", 2.0, 2.0, 2.0], ["Not contributing", 0.0, 0.0, 0.0]], "socso": [["Cat 1 (below 60)", 0.5, 1.75], ["Cat 2 (60 & above)", 0.0, 1.25], ["Foreign worker (1.25%)", 0.0, 1.25], ["Not contributing", 0.0, 0.0]], "eis": [["Yes", 0.2, 0.2], ["No", 0.0, 0.0]], "l24": [["Yes", 0.75], ["No", 0.0]]}, "staff": [], "entries": {}};</script>
 <script>
 const KEY = "dys-payroll-govot";
-const APP_VERSION = "DYS Payroll v2.1 — 1 Dec 2026";
+const APP_VERSION = "DYS Payroll v2.15 — 2 Dec 2026";
 const DEFAULTS = {
   company: "Your Company", month: "October 2026",
   workDays: 26, hoursDay: 8, otX: 1.5, rdX: 2, phX: 3, ceiling: 6000, epfThreshold: 5000,
   epf: [["Below 60 (11%)", 11, 13, 12], ["60 & above", 0, 4, 4], ["Foreign worker (2%)", 2, 2, 2], ["Not contributing", 0, 0, 0]],
-  socso: [["Cat 1 (below 60)", 0.5, 1.75], ["Cat 2 (60 & above)", 0, 1.25], ["Foreign worker (1.25%)", 1.25, 0], ["Not contributing", 0, 0]],
+  socso: [["Cat 1 (below 60)", 0.5, 1.75], ["Cat 2 (60 & above)", 0, 1.25], ["Foreign worker (1.25%)", 0, 1.25], ["Not contributing", 0, 0]],
   eis: [["Yes", 0.2, 0.2], ["No", 0, 0]],
   l24: [["Yes", 0.75], ["No", 0]],
 };
@@ -968,7 +988,11 @@ function ask(title, message, { ok = "Yes", danger = false, input = null, inputTy
     document.body.appendChild(box);
     const field = box.querySelector("#askInput");
     const done = yes => { box.remove(); document.removeEventListener("keydown", key); resolve(yes ? (field ? field.value.trim() : true) : (field ? null : false)); };
-    const key = ev => { if (ev.key === "Escape") done(false); if (ev.key === "Enter") done(true); };
+    const key = ev => {
+      if (ev.key === "Escape") { ev.preventDefault(); done(false); }
+      // Enter on a focused button presses that button (Cancel stays Cancel); Enter anywhere else = Yes
+      if (ev.key === "Enter") { if (document.activeElement && document.activeElement.closest("#askBox [data-a]")) return; ev.preventDefault(); done(true); }
+    };
     document.addEventListener("keydown", key);
     box.addEventListener("click", ev => { const a = ev.target.closest("[data-a]"); if (a) done(a.dataset.a === "yes"); else if (ev.target === box) done(false); });
     (field || box.querySelector('[data-a="yes"]')).focus();
@@ -1085,6 +1109,9 @@ function recStatus(r) {
 function migrate() {   // give older saved entries an Entry ID
   db.records = db.records || []; db.seq = db.seq || 0;
   let n = 0;
+  // v2.2: foreign-worker SOCSO (Employment Injury, 1.25%) is paid by the employer, not deducted from the worker
+  const fw = (db.settings.socso || []).find(r => r[0] === "Foreign worker (1.25%)");
+  if (fw && +fw[1] === 1.25 && +fw[2] === 0) { fw[1] = 0; fw[2] = 1.25; n++; }
   db.staff.forEach(st => { const e = db.entries[st.id]; if (e && !e.rid) { newRecord(st, e); n++; } });
   if (n) save();
 }
@@ -1198,16 +1225,24 @@ function tableData() {
   tot[2] = `TOTAL (${body.length} staff)`;
   return { rs, body, tot };
 }
-function renderList() {
-  const { rs, body, tot } = tableData();
+// Short view: the columns needed to check pay and deductions, so EPF / SOCSO / EIS are on screen without scrolling.
+// Excel, PDF and Print always use all columns.
+const SHORT = ["No", "Emp ID", "Staff Name", "Days", "Absent", "Allowance", "Earned Basic", "OT Pay", "Gross", "EPF", "EPF Empr",
+  "SOCSO", "SOCSO Empr", "EIS/SIP", "L. 24 Jam", "PCB", "Total Ded.", "NET SALARY", "Entry ID"].map(n => COLS.findIndex(c => c[0] === n));
+function renderList(forceFull) {
+  const full = forceFull || db.settings.listFull === true;
+  $("bCols").textContent = full ? "Show short view" : "Show all columns";
+  const show = full ? COLS.map((c, j) => j) : SHORT;
+  const { rs, body: b0, tot: t0 } = tableData();
+  const body = b0.map(r => show.map(j => r[j])), tot = show.map(j => t0[j]);
   $("listTitle").textContent = `${db.settings.company} — Staff Payroll List — ${db.settings.month}`;
-  const cell = (v, j) => typeof v === "number"
+  const cell = (v, k) => { const j = show[k]; return typeof v === "number"
     ? `<td class="${j === 0 || CNT.includes(j) ? "c" : "n"}${j === NETC ? " net" : ""}">${j === 0 || CNT.includes(j) ? v : rm(v)}</td>`
-    : `<td>${esc(v)}</td>`;
-  $("listTable").innerHTML = `<thead><tr>${COLS.map(c => `<th>${c[0]}</th>`).join("")}<th class="actcol"></th></tr></thead>
+    : `<td>${esc(v)}</td>`; };
+  $("listTable").innerHTML = `<thead><tr>${show.map(j => `<th>${COLS[j][0]}</th>`).join("")}<th class="actcol"></th></tr></thead>
     <tbody>${body.length ? body.map((r, i) => `<tr>${r.map(cell).join("")}<td class="actcol"><button class="btn sm alt" data-edit="${esc(rs[i].st.id)}">Edit</button> <button class="btn del" data-rm="${esc(rs[i].st.id)}">Remove</button></td></tr>`).join("")
-      : `<tr><td colspan="${COLS.length + 1}" class="c">No entries yet — key in payroll in tab 1, or click "Add all staff with usual values".</td></tr>`}</tbody>
-    <tfoot><tr>${tot.map((v, j) => typeof v === "number" ? `<td class="${CNT.includes(j) ? "c" : "n"}">${CNT.includes(j) ? v : rm(v)}</td>` : `<td>${esc(v)}</td>`).join("")}<td class="actcol"></td></tr></tfoot>`;
+      : `<tr><td colspan="${show.length + 1}" class="c">No entries yet — key in payroll in tab 1, or click "Add all staff with usual values".</td></tr>`}</tbody>
+    <tfoot><tr>${tot.map((v, k) => { const j = show[k]; return typeof v === "number" ? `<td class="${CNT.includes(j) ? "c" : "n"}">${CNT.includes(j) ? v : rm(v)}</td>` : `<td>${esc(v)}</td>`; }).join("")}<td class="actcol"></td></tr></tfoot>`;
   $("listTable").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
     const st = db.staff.find(x => x.id === b.dataset.rm), e = db.entries[b.dataset.rm];
     if (!await ask("Remove from payroll?", `Remove ${st ? st.name : b.dataset.rm} from the ${db.settings.month} payroll? The saved record ${e && e.rid ? e.rid : ""} stays in Saved Records.`, { ok: "Remove", danger: true })) return;
@@ -1228,8 +1263,33 @@ $("bAddAll").onclick = async () => {
   toast(`${todo.length} staff added — Entry IDs ${ids[0]} to ${ids[ids.length - 1]}.`); $("listTable").querySelectorAll("tbody tr").forEach(flash);
 };
 const fileBase = () => "Payroll_" + db.settings.month.replace(/\s+/g, "_");
+// ---------------- Calculate Salary page: every staff in this month's payroll with the full salary breakdown
+function renderCalc() {
+  $("calcTitle").textContent = `Calculate Salary — ${db.settings.month}`;
+  const rs = rows();
+  const H = ["Emp ID", "Clock No", "Staff Name", "Days", "OT Hrs", "Basic", "Earned Basic", "OT Pay", "Allowance", "Gross",
+    "EPF", "SOCSO", "EIS/SIP", "L. 24 Jam", "PCB", "Total Ded.", "NET SALARY", "EPF Empr", "SOCSO Empr", "EIS Empr"];
+  const K = ["basic", "earned", "otPay", "allow", "gross", "epfEmp", "socsoEmp", "eisEmp", "l24", "pcb", "totalDed", "net", "epfEr", "socsoEr", "eisEr"];
+  const sum = k => r2(rs.reduce((a, r) => a + (+r.c[k] || 0), 0));
+  const otH = e => (+e.ot || 0) + (+e.otRd || 0) + (+e.otPh || 0);
+  $("calcTable").innerHTML = `<thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+    (rs.length ? rs.map(({ st, e, c }) => `<tr><td>${esc(st.id)}</td><td class="c">${esc(st.clockNo || "-")}</td>
+      <td>${st.needsName ? `<a href="#" data-fix="${esc(st.id)}" class="warn" style="color:#ffb74d;font-weight:600;text-decoration:underline">⚠ ${esc(st.name)} — add full name &amp; basic</a>` : esc(st.name)}</td>
+      <td class="c">${esc(e.days)}</td><td class="c">${otH(e)}</td>${K.map(k => `<td class="n${k === "net" ? " net" : ""}">${rm(+c[k] || 0)}</td>`).join("")}</tr>`).join("")
+    : `<tr><td colspan="${H.length}" class="c">No salaries yet — click <b>Attach Thumb Clock File</b>.</td></tr>`) + `</tbody>` +
+    (rs.length ? `<tfoot><tr><td></td><td></td><td>TOTAL (${rs.length} staff)</td><td class="c">${r2(rs.reduce((a, r) => a + (+r.e.days || 0), 0))}</td>
+      <td class="c">${rs.reduce((a, r) => a + otH(r.e), 0)}</td>${K.map(k => `<td class="n">${rm(sum(k))}</td>`).join("")}</tr></tfoot>` : "");
+  $("calcTable").querySelectorAll("[data-fix]").forEach(a => a.onclick = ev => {
+    ev.preventDefault(); showTab("staff");
+    const b = document.querySelector(`#staffTable [data-e="${CSS.escape(a.dataset.fix)}"]`); if (b) b.click();
+  });
+}
+$("cToList").onclick = () => showTab("list");
+$("bCols").onclick = () => { db.settings.listFull = db.settings.listFull !== true; save(); renderList(); };
 $("bPrint").onclick = () => {
+  renderList(true);   // print all columns
   const card = $("listTable").closest(".card").cloneNode(true);
+  renderList();
   card.querySelectorAll(".noprint, .actcol").forEach(n => n.remove());
   printJob("list-print", `<div style="padding:0">${card.innerHTML}</div>`, "size: A3 landscape; margin: 10mm;");
 };
@@ -1312,14 +1372,14 @@ function slipHTML(st, e) {
   const line = (a, b) => `<tr><td>${a}</td><td class="n">${rm(b)}</td></tr>`;
   return `<div class="slip">
     <div class="sh">
-      ${s.logo ? `<img src="${s.logo}" alt="">` : ""}
+      ${s.logo ? `<img src="${esc(s.logo)}" alt="">` : ""}
       <div class="co"><b>${esc(s.company)}</b><span>${esc(coLines())}</span></div>
       <div class="tt"><b>PAYSLIP</b><span>${esc(s.month)}</span><span>Entry ID: ${esc(e.rid || "-")}</span></div>
     </div>
     <table class="info">
       <tr><td>Name</td><td>${esc(st.name)}</td><td>Emp ID</td><td>${esc(st.id)}</td></tr>
       <tr><td>Group</td><td>${esc(st.group || "")}${st.desig ? " / " + esc(st.desig) : ""}</td><td>EPF / SOCSO No</td><td>${esc(st.epfNo || "-")} / ${esc(st.socsoNo || "-")}</td></tr>
-      <tr><td>Bank</td><td>${esc(st.bank || "-")} ${esc(st.acc || "")}</td><td>Days/Sick/Absent/Half</td><td>${e.days} / ${e.sick} / ${c.absent} / ${c.halfDays}</td></tr>
+      <tr><td>Bank</td><td>${esc(st.bank || "-")} ${esc(st.acc || "")}</td><td>Days/Sick/Absent/Half</td><td>${esc(e.days)} / ${esc(e.sick)} / ${c.absent} / ${esc(c.halfDays)}</td></tr>
       <tr><td>OT hours</td><td colspan="3">${(+e.ot || 0) + (+e.otRd || 0) + (+e.otPh || 0)} hrs (hourly rate RM ${rm(c.hourly)})</td></tr>
     </table>
     <div class="two">
@@ -1426,7 +1486,7 @@ $("sPrintAll").onclick = () => {
 };
 
 // ---------------- staff master
-const M = { id: "mId", name: "mName", nick: "mNick", group: "mGroup", desig: "mDesig", basic: "mBasic", dailyRate: "mDaily", otRate: "mOtRate",
+const M = { id: "mId", name: "mName", clockNo: "mClock", nick: "mNick", group: "mGroup", desig: "mDesig", basic: "mBasic", dailyRate: "mDaily", otRate: "mOtRate",
   epfCat: "mEpfCat", socsoCat: "mSocsoCat", eis: "mEis", l24: "mL24", allow: "mAllow", pcb: "mPcb", taxStatus: "mTax", marital: "mMarital", kids: "mKids",
   epfNo: "mEpf", socsoNo: "mSocso", bank: "mBank", acc: "mAcc" };
 const NUMF = ["basic", "dailyRate", "otRate", "allow", "pcb", "kids"];
@@ -1440,9 +1500,12 @@ $("mSave").onclick = () => {
   const s = {}; Object.entries(M).forEach(([k, i]) => s[k] = $(i).value.trim());
   if (!s.id || !s.name) return toast("Emp ID and Staff Name are required.", "err");
   if (s.basic === "" || !(+s.basic >= 0)) return toast("Enter a valid basic salary.", "err");
+  const sameNo = s.clockNo && db.staff.find(x => x.id !== (editingId || s.id) && String(x.clockNo ?? "") === s.clockNo);
+  if (sameNo) return toast(`Clock No ${s.clockNo} is already used by ${sameNo.name}.`, "err");
   NUMF.forEach(k => s[k] = s[k] === "" ? null : +s[k]);
   const i = db.staff.findIndex(x => x.id === (editingId || s.id));
   if (!editingId && i >= 0) return toast("Emp ID already exists. Click Edit on that staff instead.", "err");
+  s.needsName = false;   // full name has been checked / entered
   if (i >= 0) db.staff[i] = { ...db.staff[i], ...s }; else db.staff.push(s);
   save(); clearStaffForm(); refreshDropdowns(); renderStaff();
   toast(`${s.name} saved.`); const row = [...$("staffTable").querySelectorAll("tbody tr")].find(r => r.cells[0].textContent === s.id); flash(row);
@@ -1451,8 +1514,8 @@ function renderStaff() {
   const active = db.staff.filter(isActive), gone = db.staff.filter(s => !isActive(s));
   $("staffCount").textContent = `Staff list — ${active.length} active`;
   $("resignedCount").textContent = `Resigned staff — ${gone.length}`;
-  $("staffTable").innerHTML = `<thead><tr><th>Emp ID</th><th>Name</th><th>Thumb Clock Nickname</th><th>Group</th><th>Basic (RM)</th><th>Daily Rate</th><th>OT Rate/hr (×1.5)</th><th>EPF</th><th>SOCSO</th><th>EIS</th><th>L24J</th><th>Usual Allow.</th><th>Usual PCB</th><th></th></tr></thead><tbody>` +
-    (active.length ? active.map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${esc(s.nick || "-")}</td><td>${esc(s.group)}</td><td class="n">${rm(+s.basic)}</td>
+  $("staffTable").innerHTML = `<thead><tr><th>Emp ID</th><th>Name</th><th>Clock No · Nickname</th><th>Group</th><th>Basic (RM)</th><th>Daily Rate</th><th>OT Rate/hr (×1.5)</th><th>EPF</th><th>SOCSO</th><th>EIS</th><th>L24J</th><th>Usual Allow.</th><th>Usual PCB</th><th></th></tr></thead><tbody>` +
+    (active.length ? active.map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}${s.needsName ? ' <b class="warn">⚠ add full name &amp; basic</b>' : ""}</td><td>${esc(s.clockNo || "-")} · ${esc(s.nick || "-")}</td><td>${esc(s.group)}</td><td class="n">${rm(+s.basic)}</td>
       <td class="n">${s.dailyRate ? rm(+s.dailyRate) : "auto"}</td><td class="n">${rm(r2(+s.basic / db.settings.workDays / db.settings.hoursDay * (db.settings.otX || 1.5)))}</td>
       <td>${esc(s.epfCat)}</td><td>${esc(s.socsoCat)}</td><td class="c">${esc(s.eis)}</td><td class="c">${esc(s.l24)}</td>
       <td class="n">${rm(+s.allow || 0)}</td><td class="n">${+s.pcb > 0 ? rm(+s.pcb) : "auto"}</td>
@@ -1534,19 +1597,43 @@ function renderSettings() {
   const s = db.settings;
   $("setGrid").innerHTML = SETF.map(([k, l, t]) => `<label>${l}<input data-s="${k}" type="${t}" step="any" value="${esc(s[k])}"></label>`).join("");
   const rt = (grp, title, heads) => `<tr><th colspan="4" style="text-align:left">${title}</th></tr><tr>${heads.map(h => `<td><b>${h}</b></td>`).join("")}</tr>` +
-    s[grp].map((r, i) => `<tr><td>${esc(r[0])}</td>${r.slice(1).map((v, j) => `<td><input data-g="${grp}" data-i="${i}" data-j="${j + 1}" type="number" step="any" value="${v}" style="width:90px"></td>`).join("")}</tr>`).join("");
+    s[grp].map((r, i) => `<tr><td>${esc(r[0])}</td>${r.slice(1).map((v, j) => `<td><input data-g="${grp}" data-i="${i}" data-j="${j + 1}" type="number" step="any" value="${esc(v)}" style="width:90px"></td>`).join("")}</tr>`).join("");
   $("rateTable").innerHTML = rt("epf", "EPF (KWSP)", ["Category", "Employee %", "Employer % (≤ threshold)", "Employer % (> threshold)"]) +
     rt("socso", "SOCSO (PERKESO)", ["Category", "Employee %", "Employer %"]) + rt("eis", "EIS / SIP", ["Contributes?", "Employee %", "Employer %"]) +
     rt("l24", "Lindungan 24 Jam", ["Contributes?", "Employee %"]);
 }
-$("setSave").onclick = () => {
-  document.querySelectorAll("[data-s]").forEach(i => db.settings[i.dataset.s] = i.type === "number" ? +i.value : i.value);
-  if (!(db.settings.workDays > 0 && db.settings.hoursDay > 0)) return toast("Working days and hours must be above 0.", "err");
-  document.querySelectorAll("[data-g]").forEach(i => db.settings[i.dataset.g][+i.dataset.i][+i.dataset.j] = +i.value);
-  save(); refreshDropdowns(); toast("Settings saved.");
+$("setSave").onclick = async () => {
+  // Check everything first; nothing changes unless all values are valid.
+  const ns = structuredClone(db.settings);
+  document.querySelectorAll("[data-s]").forEach(i => ns[i.dataset.s] = i.type === "number" ? (i.value.trim() === "" ? NaN : +i.value) : i.value.trim());
+  if (!ns.month) return toast("Payroll Month cannot be blank.", "err");
+  if (!(ns.workDays > 0 && ns.hoursDay > 0)) return toast("Working days and hours must be above 0.", "err");
+  if (!(ns.otX > 0 && ns.rdX > 0 && ns.phX > 0)) return toast("OT rates (normal, rest day, public holiday) must be above 0.", "err");
+  if (!(ns.ceiling > 0 && ns.epfThreshold > 0)) return toast("SOCSO/EIS ceiling and EPF threshold must be above 0.", "err");
+  let badRate = false;
+  document.querySelectorAll("[data-g]").forEach(i => { const v = i.value.trim() === "" ? NaN : +i.value; if (!(v >= 0 && v <= 100)) badRate = true; ns[i.dataset.g][+i.dataset.i][+i.dataset.j] = v; });
+  if (badRate) return toast("Every contribution rate must be a number from 0 to 100.", "err");
+  // Contribution rates are already set: any change must be confirmed
+  const RT = { epf: ["EPF", ["Employee %", "Employer % (≤ threshold)", "Employer % (> threshold)"]], socso: ["SOCSO", ["Employee %", "Employer %"]],
+               eis: ["EIS / SIP", ["Employee %", "Employer %"]], l24: ["Lindungan 24 Jam", ["Employee %"]] };
+  const changes = [];
+  SETF.forEach(([k, label]) => { if (String(db.settings[k] ?? "") !== String(ns[k] ?? "")) changes.push(`${label}: ${db.settings[k] ?? "-"} → ${ns[k]}`); });
+  Object.entries(RT).forEach(([g, [title, cols]]) => (ns[g] || []).forEach((r, i) => r.slice(1).forEach((v, j) => {
+    const old = db.settings[g]?.[i]?.[j + 1];
+    if (+old !== +v) changes.push(`${title} — ${r[0]} — ${cols[j] || "rate"}: ${old}% → ${v}%`);
+  })));
+  if (changes.length) {
+    if (!await ask("Are you sure?", `You are changing ${changes.length} setting${changes.length > 1 ? "s" : ""}:  ${changes.join(";  ")}.  ` +
+      `This changes the salary, EPF / SOCSO / EIS deductions and net pay for every staff in the payroll. Are you sure?`, { ok: "Yes, change", danger: true })) {
+      renderSettings(); return toast("Nothing changed.", "info");
+    }
+  }
+  db.settings = ns;
+  save(); refreshDropdowns(); renderList(); renderSlip(); preview(); toast("Settings saved.");
 };
 $("setReset").onclick = async () => {
-  if (!await ask("Restore default rates?", "All contribution rates go back to the defaults. Company name and month are kept.", { ok: "Restore" })) return;
+  if (!await ask("Are you sure?", "Restore default rates? All contribution rates and payroll settings go back to the defaults (company name and month are kept). " +
+    "This changes deductions for every staff in the payroll. Are you sure?", { ok: "Yes, restore", danger: true })) return;
   const { company, month } = db.settings; db.settings = { ...structuredClone(DEFAULTS), company, month };
   save(); refreshDropdowns(); renderSettings(); toast("Default rates restored.");
 };
@@ -1560,10 +1647,20 @@ $("dRestore").onchange = ev => {
       const d = JSON.parse(t); if (!d.settings || !Array.isArray(d.staff)) throw 0;
       if (db.staff.length && !await ask("Replace current data?", `This replaces the ${db.staff.length} staff and entries currently in this browser with the ${d.staff.length} staff in the file.`, { ok: "Replace", danger: true })) { ev.target.value = ""; return; }
       d.entries = d.entries || {}; d.records = d.records || []; d.seq = d.seq || 0; d.settings = { ...structuredClone(DEFAULTS), ...d.settings };
+      if (d.settings.logo && !/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(d.settings.logo)) delete d.settings.logo;   // only accept a real image
       db = d; migrate(); save(); refreshDropdowns(); render(); fillForm(); toast(`Loaded ${d.staff.length} staff.`);
     } catch (e) { toast("That file is not a valid payroll backup.", "err"); }
     ev.target.value = "";
   });
+};
+$("dWipe").onclick = async () => {
+  const t = await ask("Delete all staff data?", `This deletes all ${db.staff.length} staff, this month's payroll and all ${(db.records || []).length} Saved Records from this browser. ` +
+    `Company details, rates and the admin login are kept. This cannot be undone — click Backup first if you may need them. Type DELETE to confirm.`,
+    { ok: "Delete everything", danger: true, input: "" });
+  if (t === null) return;
+  if (t.toUpperCase() !== "DELETE") return toast("Nothing deleted. Type DELETE to confirm.", "err");
+  db.staff = []; db.entries = {}; db.records = []; db.seq = 0;
+  save(); refreshDropdowns(); render(); fillForm(); toast("All staff data deleted.");
 };
 $("dNewMonth").onclick = async () => {
   const m = await ask("Start new month", "This month's payroll list is cleared (Saved Records are kept). Type the new month:", { ok: "Start", input: "" });
@@ -1648,7 +1745,7 @@ function viewExcel(wb, name) {
 }
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && $("viewer")) closeViewer(); });
 
-function render() { renderList(); renderSlip(); renderStaff(); renderSettings(); renderRecords(); renderCompany(); }
+function render() { renderCalc(); renderList(); renderSlip(); renderStaff(); renderSettings(); renderRecords(); renderCompany(); }
 
 // ---------------- row highlight: click a line to highlight it, then ↑ / ↓ on the keyboard move up and down
 const PICK = { listTable: 1, recTable: 0, staffTable: 0, resignedTable: 0 };   // which column identifies a row
@@ -1746,6 +1843,28 @@ autoAdvance($("setGrid"), $("setSave"));
 autoAdvance($("coGrid"), $("coSave"));
 migrate(); refreshDropdowns(); fillForm(); render();
 
+// ---------------- automatic new month on the 1st of every month
+const monthName = d => d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });   // e.g. "December 2026"
+function autoNewMonth() {
+  if (db.settings.autoMonth === false) return;
+  const now = new Date(), cur = new Date(now.getFullYear(), now.getMonth(), 1);
+  const set = new Date("1 " + db.settings.month);
+  // only move forward, and only when the saved month is a real month name that is before this month
+  if (isNaN(set) || new Date(set.getFullYear(), set.getMonth(), 1) >= cur) return;
+  const old = db.settings.month, m = monthName(now);
+  db.entries = {}; db.settings.month = m; save(); refreshDropdowns(); render(); fillForm();
+  toast(`New month started: ${m}. ${old} payroll is kept in Saved Records.`);
+}
+$("dAutoMonth").checked = db.settings.autoMonth !== false;
+$("dAutoMonth").onchange = () => {
+  db.settings.autoMonth = $("dAutoMonth").checked; save();
+  toast(db.settings.autoMonth ? "New month will start automatically on the 1st." : "Automatic new month is off.", "info");
+  if (db.settings.autoMonth) autoNewMonth();
+};
+autoNewMonth();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) autoNewMonth(); });
+setInterval(autoNewMonth, 60 * 60 * 1000);   // also if the app is left open overnight
+
 // ---------------- dashboard colour (saved in this browser)
 function markSkin() { document.querySelectorAll("#skinPick button").forEach(b => b.classList.toggle("on", b.dataset.skin === document.documentElement.dataset.skin)); }
 document.querySelectorAll("#skinPick button").forEach(b => b.onclick = () => {
@@ -1778,8 +1897,11 @@ function parseThumb(wb) {
     const ni = r.findIndex(v => /^name\s*:?$/i.test(String(v).trim()));
     if (String(r[0]).trim().toLowerCase().startsWith("no") && ni >= 0) {
       const nick = normNick(r.slice(ni + 1).find(v => String(v).trim() !== ""));
+      const no = String(r.slice(1, ni).find(v => String(v).trim() !== "") ?? "").trim().replace(/\.0$/, "");   // clock number ("No : 5")
+      const di = r.findIndex(v => /^dept\s*:?$/i.test(String(v).trim()));
+      const dept = di >= 0 ? String(r.slice(di + 1).find(v => String(v).trim() !== "") ?? "").trim() : "";
       const cells = rows[i + 1] || [];
-      const p = { nick, days: 0, sundays: 0, ot: 0, otRd: 0, missing: [] };
+      const p = { no, nick, dept, days: 0, sundays: 0, ot: 0, otRd: 0, missing: [] };
       (dayRow || []).forEach((d, c) => {
         if (!d) return;
         const times = String(cells[c] || "").split(/\s+/).map(toMin).filter(v => v !== null);
@@ -1819,10 +1941,30 @@ function guessStaff(nick, taken) {
   });
   return fits.length === 1 && !taken.has(fits[0].id) ? fits[0].id : "";
 }
+// Clock No (the number before the name in the clock file) is the reference that links a clock person to a staff.
+// First time a number is seen, type the full name (plus group and basic salary) and the staff is created and saved
+// with its clock number, nickname and full name. Next month the same number is matched automatically.
+const GROUP_PREFIX = { "Office Staff": "OS", "Director": "DR", "Permit Workers": "PW", "Pallet Workers": "PL", "Kivas Workers": "KV" };
+const groupDefaults = g => g === "Permit Workers" ? { epfCat: "Foreign worker (2%)", socsoCat: "Foreign worker (1.25%)", eis: "No", l24: "No" }
+  : (g === "Pallet Workers" || g === "Kivas Workers") ? { epfCat: "Not contributing", socsoCat: "Not contributing", eis: "No", l24: "No" }
+  : { epfCat: "Below 60 (11%)", socsoCat: "Cat 1 (below 60)", eis: "Yes", l24: "Yes" };
+const deptGroup = d => /prod/i.test(d) ? "Permit Workers" : "Office Staff";
+function nextEmpId(group) {
+  const pre = GROUP_PREFIX[group] || "ST";
+  const n = Math.max(0, ...db.staff.map(s => s.id.startsWith(pre) ? parseInt(s.id.slice(pre.length)) || 0 : 0));
+  return pre + String(n + 1).padStart(2, "0");
+}
+function matchStaff(p, taken) {
+  if (p.no) { const byNo = db.staff.find(s => String(s.clockNo ?? "") === p.no); if (byNo) return byNo.id; }
+  const id = guessStaff(p.nick, taken);                 // older staff that have no clock number yet
+  const st = id && db.staff.find(s => s.id === id);
+  return st && !st.clockNo ? id : "";
+}
 function showThumb(data, fileName) {
   closeViewer();
   const taken = new Set(), staffOpts = [...db.staff].sort((a, b) => a.name.localeCompare(b.name));
-  const rowsData = data.people.map(p => { const id = guessStaff(p.nick, taken); if (id) taken.add(id); return { ...p, id }; });
+  const groups = [...$("mGroup").options].map(o => o.value);
+  const rowsData = data.people.map(p => { const id = matchStaff(p, taken); if (id) taken.add(id); return { ...p, id }; });
   const monthName = new Date(data.year, data.month - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   document.body.insertAdjacentHTML("beforeend", `<div id="viewer" role="dialog" aria-label="Thumb clock file"><div id="tcBox" style="display:contents">
     <div class="vbar"><b>Thumb clock — ${esc(fileName)} — ${esc(data.period)}</b>
@@ -1831,13 +1973,19 @@ function showThumb(data, fileName) {
       <button class="btn alt" data-v="home">⌂ Home</button></div>
     <div class="vbody">
       ${monthName !== db.settings.month ? `<p class="note"><span class="warn">Check the month:</span> this file is for <b>${esc(monthName)}</b> but the payroll month is <b>${esc(db.settings.month)}</b> (Settings → Payroll settings).</p>` : ""}
-      <p class="note">Rules: work 8:00am–6:00pm (1 hr lunch). Mon–Sat: OT = time after 6:00pm. Sunday = Rest Day OT (hours less 1 hr lunch). OT in whole hours — extra minutes each day are dropped.
-        You can <b>type over any number</b> (days, OT hours, public holiday OT) before applying. Check the <b>Staff</b> for each nickname — the link is remembered in Staff Master for next month. Untick anyone you do not want to update.
-        Other details (sick leave, allowance, deductions, public holiday OT) are kept as already keyed in.</p>
-      <div class="scroll"><table><thead><tr><th>Update</th><th>Thumb clock nickname</th><th>Staff</th><th>Days worked<br>(Mon–Sat)</th><th>Sundays<br>worked</th>
+      <p class="note">Each person is matched by the <b>Clock No</b> (the number before the name). <b>New</b> numbers: type the <b>full name</b>, choose the group and enter the basic salary —
+        the staff is saved with clock number, nickname and full name, and is matched automatically next time. EPF, SOCSO, EIS, Lindungan 24 Jam and PCB are then calculated in the payroll list.<br>
+        Rules: work 8:00am–6:00pm (1 hr lunch). Mon–Sat: OT = time after 6:00pm. Sunday = Rest Day OT (hours less 1 hr lunch). OT in whole hours. You can type over any number before applying. Untick anyone you do not want to update.</p>
+      <div class="scroll"><table><thead><tr><th>Update</th><th>Clock No</th><th>Nickname</th><th>Staff (full name)</th><th>Days worked<br>(Mon–Sat)</th><th>Sundays<br>worked</th>
         <th>OT Hrs<br>Normal ×1.5</th><th>OT Hrs<br>Rest Day ×2</th><th>OT Hrs<br>Public Hol ×3</th><th>Only one punch<br>(no OT counted)</th></tr></thead><tbody>
-      ${rowsData.map((p, i) => `<tr data-i="${i}"><td class="c"><input type="checkbox" ${p.id && (p.days || p.sundays) ? "checked" : ""}></td><td><b>${esc(p.nick)}</b></td>
-        <td><select><option value="">— not linked (skip) —</option>${staffOpts.map(s => `<option value="${esc(s.id)}"${s.id === p.id ? " selected" : ""}>${esc(s.name)} (${esc(s.id)})${isActive(s) ? "" : " – resigned"}</option>`).join("")}</select></td>
+      ${rowsData.map((p, i) => `<tr data-i="${i}"><td class="c"><input type="checkbox" ${p.days || p.sundays ? "checked" : ""}></td>
+        <td class="c"><b>${esc(p.no || "-")}</b></td><td><b>${esc(p.nick)}</b>${p.dept ? `<br><span class="muted">${esc(p.dept)}</span>` : ""}</td>
+        <td><select class="tcWho"><option value="">— skip —</option><option value="__new"${p.id ? "" : " selected"}>➕ New staff (type full name)</option>
+          ${staffOpts.map(s => `<option value="${esc(s.id)}"${s.id === p.id ? " selected" : ""}>${esc(s.name)} (${esc(s.id)})${isActive(s) ? "" : " – resigned"}</option>`).join("")}</select>
+          <div class="tcNew" style="display:${p.id ? "none" : "grid"};gap:4px;margin-top:4px;min-width:230px">
+            <input class="tcName" placeholder="Full name (required)">
+            <select class="tcGroup">${groups.map(g => `<option${g === deptGroup(p.dept) ? " selected" : ""}>${esc(g)}</option>`).join("")}</select>
+            <input class="tcBasic" type="number" min="0" step="0.01" placeholder="Basic salary RM (required)"></div></td>
         <td class="c"><input class="tcNum" data-k="days" type="number" min="0" max="31" step="0.5" value="${p.days}"></td><td class="c">${p.sundays}</td>
         <td class="c"><input class="tcNum" data-k="ot" type="number" min="0" step="1" value="${p.ot}"></td>
         <td class="c"><input class="tcNum" data-k="otRd" type="number" min="0" step="1" value="${p.otRd}"></td>
@@ -1845,33 +1993,51 @@ function showThumb(data, fileName) {
         <td class="c${p.missing.length ? " warn" : ""}">${p.missing.length ? "day " + p.missing.join(", ") : "-"}</td></tr>`).join("")}
       </tbody></table></div></div></div></div>`);
   const v = $("viewer");
-  const sync = tr => tr.classList.toggle("off", !tr.querySelector("input[type=checkbox]").checked || !tr.querySelector("select").value);
+  const sync = tr => {
+    const who = tr.querySelector(".tcWho").value;
+    tr.querySelector(".tcNew").style.display = who === "__new" ? "grid" : "none";
+    tr.classList.toggle("off", !tr.querySelector("input[type=checkbox]").checked || !who);
+  };
   v.querySelectorAll("tbody tr").forEach(tr => {
     sync(tr);
     const box = tr.querySelector("input[type=checkbox]");
     box.onchange = () => sync(tr);
-    tr.querySelector("select").onchange = () => { if (tr.querySelector("select").value) box.checked = true; sync(tr); };
+    tr.querySelector(".tcWho").onchange = () => { if (tr.querySelector(".tcWho").value) box.checked = true; sync(tr); };
   });
   v.querySelector('[data-v="close"]').onclick = closeViewer;
   v.querySelector('[data-v="home"]').onclick = goHome;
   v.querySelector('[data-v="apply"]').onclick = async () => {
     const pick = [...v.querySelectorAll("tbody tr")].map(tr => {
       const num = {}; tr.querySelectorAll(".tcNum").forEach(i => num[i.dataset.k] = i.value === "" ? 0 : +i.value);
-      return { p: { ...rowsData[+tr.dataset.i], ...num }, id: tr.querySelector("select").value, on: tr.querySelector("input[type=checkbox]").checked };
+      const basic = tr.querySelector(".tcBasic").value.trim();
+      return { p: { ...rowsData[+tr.dataset.i], ...num }, id: tr.querySelector(".tcWho").value, on: tr.querySelector("input[type=checkbox]").checked, tr,
+               name: tr.querySelector(".tcName").value.trim(), group: tr.querySelector(".tcGroup").value, basic: basic === "" ? NaN : +basic };
     });
-    if (pick.some(x => x.on && x.id && ["days", "ot", "otRd", "otPh"].some(k => !(x.p[k] >= 0) || x.p[k] > (k === "days" ? 31 : 400))))
-      return toast("Check the numbers: days 0–31, OT hours 0 or more.", "err");
-    if (pick.some(x => x.on && x.id && ["ot", "otRd", "otPh"].some(k => !Number.isInteger(x.p[k]))))
-      return toast("OT hours must be whole numbers (no .5).", "err");
     const use = pick.filter(x => x.on && x.id);
-    if (!use.length) return toast("Tick at least one staff and choose who they are.", "err");
-    const dup = use.map(x => x.id).find((id, i, a) => a.indexOf(id) !== i);
-    if (dup) return toast(`${db.staff.find(s => s.id === dup).name} is chosen for two nicknames. Fix the Staff column.`, "err");
-    if (!await ask("Apply thumb clock?", `Update Days Worked and OT hours for ${use.length} staff in ${db.settings.month}? Each one gets a new Entry ID.`, { ok: "Apply" })) return;
-    // remember nickname links (one nickname per staff)
-    pick.filter(x => x.id).forEach(({ p, id }) => {
-      db.staff.forEach(s => { if (s.id !== id && normNick(s.nick) === p.nick) s.nick = ""; });
-      db.staff.find(s => s.id === id).nick = p.nick;
+    if (!use.length) return toast("Tick at least one person and choose who they are (or New staff).", "err");
+    const badNew = use.find(x => x.id === "__new" && (!x.name || !(x.basic >= 0)));
+    if (badNew) { flash(badNew.tr); (badNew.name ? badNew.tr.querySelector(".tcBasic") : badNew.tr.querySelector(".tcName")).focus();
+      return toast(`Clock No ${badNew.p.no} (${badNew.p.nick}): type the full name and basic salary.`, "err"); }
+    if (use.some(x => ["days", "ot", "otRd", "otPh"].some(k => !(x.p[k] >= 0) || x.p[k] > (k === "days" ? 31 : 400))))
+      return toast("Check the numbers: days 0–31, OT hours 0 or more.", "err");
+    if (use.some(x => ["ot", "otRd", "otPh"].some(k => !Number.isInteger(x.p[k]))))
+      return toast("OT hours must be whole numbers (no .5).", "err");
+    const dup = use.filter(x => x.id !== "__new").map(x => x.id).find((id, i, a) => a.indexOf(id) !== i);
+    if (dup) return toast(`${db.staff.find(s => s.id === dup).name} is chosen for two clock numbers. Fix the Staff column.`, "err");
+    const nNew = use.filter(x => x.id === "__new").length, nOld = use.length - nNew;
+    if (!await ask("Apply thumb clock?", `${nNew ? `Create ${nNew} new staff and ` : ""}update Days Worked and OT hours for ${use.length} staff in ${db.settings.month}? ` +
+      `EPF, SOCSO, EIS and other deductions are calculated for each. Each one gets a new Entry ID.`, { ok: "Apply" })) return;
+    // create new staff (clock number + nickname + full name are saved)
+    use.filter(x => x.id === "__new").forEach(x => {
+      const id = nextEmpId(x.group);
+      db.staff.push({ id, name: x.name, nick: x.p.nick, clockNo: x.p.no, group: x.group, desig: "", basic: x.basic, dailyRate: null, otRate: null,
+        ...groupDefaults(x.group), allow: 0, pcb: null, epfNo: "", socsoNo: "", bank: "", acc: "" });
+      x.id = id;
+    });
+    // remember clock number + nickname for every linked person (one clock number per staff)
+    pick.filter(x => x.id && x.id !== "__new").forEach(({ p, id }) => {
+      db.staff.forEach(s => { if (s.id !== id && p.no && String(s.clockNo ?? "") === p.no) s.clockNo = ""; });
+      const st = db.staff.find(s => s.id === id); st.nick = p.nick; if (p.no) st.clockNo = p.no;
     });
     use.forEach(({ p, id }) => {
       const st = db.staff.find(s => s.id === id);
@@ -1880,16 +2046,66 @@ function showThumb(data, fileName) {
       if ((+e.days) + (+e.sick || 0) > 31) e.sick = Math.max(0, 31 - e.days);
       newRecord(st, e); db.entries[id] = e;
     });
-    save(); refreshDropdowns(); closeViewer(); showTab("list");
-    toast(`Thumb clock applied to ${use.length} staff. Check the list, then key in any other changes.`);
+    save(); refreshDropdowns(); renderStaff(); closeViewer(); showTab("list");
+    toast(`Thumb clock applied to ${use.length} staff${nNew ? ` (${nNew} new staff saved)` : ""}. EPF, SOCSO and deductions are calculated.`);
   };
 }
+// The clock file is the final information: it is applied straight away, with no edit screen.
+// Every person in the file is put in the staff list, linked by Clock No (the number before the name).
+// A new number becomes a new staff with its nickname; add the full name and basic salary once in Staff Master
+// (the staff is marked "add full name"). From then on the number is matched to that staff automatically.
+const titleCase = s => String(s || "").replace(/\b\w/g, c => c.toUpperCase());
+async function applyThumb(data, fileName) {
+  const monthName = new Date(data.year, data.month - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const taken = new Set();
+  const list = data.people.map(p => {
+    let st = p.no ? db.staff.find(s => String(s.clockNo ?? "") === p.no) : null;
+    if (!st) { const id = matchStaff(p, taken); st = id ? db.staff.find(s => s.id === id) : null; }
+    if (st) taken.add(st.id);
+    return { p, st };
+  });
+  const fresh = list.filter(x => !x.st), worked = list.filter(x => x.p.days || x.p.sundays);
+  const warn = monthName !== db.settings.month ? `This file is for ${monthName} but the payroll month is ${db.settings.month}. ` : "";
+  if (!await ask("Apply thumb clock file?", `${warn}${fileName}: ${list.length} people. ` +
+    `${fresh.length ? `${fresh.length} new clock numbers will be added to the staff list. ` : "All clock numbers are already in the staff list. "}` +
+    `Days worked and OT for ${worked.length} people go into the ${db.settings.month} payroll, and EPF, SOCSO, EIS and other deductions are calculated.`,
+    { ok: "Apply", danger: !!warn })) return;
+  fresh.forEach(x => {
+    const group = deptGroup(x.p.dept), id = nextEmpId(group);
+    x.st = { id, name: titleCase(x.p.nick), nick: x.p.nick, clockNo: x.p.no, needsName: true, group, desig: "", basic: 0, dailyRate: null, otRate: null,
+      ...groupDefaults(group), allow: 0, pcb: null, epfNo: "", socsoNo: "", bank: "", acc: "" };
+    db.staff.push(x.st);
+  });
+  list.forEach(({ p, st }) => {   // the file is the final word on clock number + nickname
+    db.staff.forEach(s => { if (s !== st && p.no && String(s.clockNo ?? "") === p.no) s.clockNo = ""; });
+    st.nick = p.nick; if (p.no) st.clockNo = p.no;
+  });
+  worked.forEach(({ p, st }) => {
+    const e = { ...(db.entries[st.id] || defaultEntry(st)), days: p.days, ot: p.ot, otRd: p.otRd };
+    delete e.rid;
+    if ((+e.days) + (+e.sick || 0) > 31) e.sick = Math.max(0, 31 - e.days);
+    newRecord(st, e); db.entries[st.id] = e;
+  });
+  save(); refreshDropdowns(); render();
+  const need = db.staff.filter(s => s.needsName).length;
+  if (curTab() === "calc") {
+    toast(`Salaries calculated for ${worked.length} staff.${need ? ` ${need} staff need full name and basic salary (marked ⚠).` : ""}`, need ? "info" : "ok");
+  } else if (need) {
+    showTab("staff");
+    toast(`Clock file applied: ${worked.length} in payroll. ${need} staff need full name and basic salary — click Edit on the rows marked "add full name".`, "info");
+  } else {
+    showTab("list");
+    toast(`Clock file applied: ${worked.length} staff in the ${db.settings.month} payroll. EPF, SOCSO and deductions are calculated.`);
+  }
+}
+// Menu "Attach Clock": open the Calculate Salary page and pick the clock file straight away
+$("navClock").onclick = () => { showTab("calc"); $("navClockFile").click(); };
 document.querySelectorAll(".tcFile").forEach(inp => inp.onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
   if (noXlsx()) return;
   try {
     const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
-    showThumb(parseThumb(wb), f.name);
+    await applyThumb(parseThumb(wb), f.name);
   } catch (e) { toast(e.message || "Could not read that file.", "err"); }
 });
 
