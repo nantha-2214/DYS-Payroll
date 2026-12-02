@@ -815,7 +815,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <label>Thumb Clock No<input id="mClock" placeholder="e.g. 5"></label>
       <label>Thumb Clock Nickname<input id="mNick" placeholder="e.g. ali"></label>
       <label>Group<select id="mGroup"><option>Office Staff</option><option>Director</option><option>Permit Workers</option><option>Pallet Workers</option><option>Kivas Workers</option></select></label>
-      <label>Designation<input id="mDesig"></label>
+      <label>Designation<select id="mDesig"><option value="">— none —</option></select></label>
       <label>Basic Salary (RM)<input id="mBasic" type="number" min="0" step="0.01"></label>
       <label>Daily Rate (RM) — blank = Basic ÷ 26<input id="mDaily" type="number" min="0" step="0.01"></label>
       <label hidden>OT Rate / hour (RM)<input id="mOtRate" type="number" min="0" step="0.01"></label>
@@ -932,7 +932,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>window.PRELOAD = {"settings": {"company": "DYS Metal Engineering Sdn Bhd", "month": "October 2026", "workDays": 26, "hoursDay": 8, "otX": 1.5, "ceiling": 6000, "epfThreshold": 5000, "epf": [["Below 60 (11%)", 11.0, 13.0, 12.0], ["60 & above", 0.0, 4.0, 4.0], ["Foreign worker (2%)", 2.0, 2.0, 2.0], ["Not contributing", 0.0, 0.0, 0.0]], "socso": [["Cat 1 (below 60)", 0.5, 1.75], ["Cat 2 (60 & above)", 0.0, 1.25], ["Foreign worker (1.25%)", 0.0, 1.25], ["Not contributing", 0.0, 0.0]], "eis": [["Yes", 0.2, 0.2], ["No", 0.0, 0.0]], "l24": [["Yes", 0.75], ["No", 0.0]]}, "staff": [], "entries": {}};</script>
 <script>
 const KEY = "dys-payroll-govot";
-const APP_VERSION = "DYS Payroll v2.15 — 2 Dec 2026";
+const APP_VERSION = "DYS Payroll v2.16 — 2 Dec 2026";
 const DEFAULTS = {
   company: "Your Company", month: "October 2026",
   workDays: 26, hoursDay: 8, otX: 1.5, rdX: 2, phX: 3, ceiling: 6000, epfThreshold: 5000,
@@ -1124,6 +1124,7 @@ function opts(sel, values) { sel.innerHTML = values.map(v => `<option value="${e
 const isActive = s => s.status !== "Resigned";
 const fmtDate = d => d ? new Date(d + "T00:00").toLocaleDateString("en-MY", { day: "2-digit", month: "short", year: "numeric" }) : "-";
 function refreshDropdowns() {
+  fillGD();
   const lab = s => `${s.name} (${s.id})`;
   const active = db.staff.filter(isActive), finalPay = db.staff.filter(s => !isActive(s) && db.entries[s.id]);
   const groups = [...new Set(active.map(s => s.group || "Staff"))];
@@ -1495,10 +1496,39 @@ function clearStaffForm() {
   Object.entries(M).forEach(([k, i]) => { if ($(i).tagName !== "SELECT") $(i).value = ""; else $(i).selectedIndex = 0; });
   editingId = null; $("mId").disabled = false;
 }
+// ---- Group and Designation lists: pick one, or "➕ Add new…" to add more (saved for next time)
+const DEF_GROUPS = ["Office Staff", "Director", "Permit Workers", "Pallet Workers", "Kivas Workers"];
+function gdList(kind) {
+  const base = kind === "groups" ? (db.settings.groups || DEF_GROUPS) : (db.settings.desigs || []);
+  const used = db.staff.map(x => kind === "groups" ? x.group : x.desig).filter(Boolean);
+  return [...new Set([...base, ...used])];
+}
+function fillGD() {
+  const g = $("mGroup").value, d = $("mDesig").value;
+  const o = v => `<option value="${esc(v)}">${esc(v)}</option>`;
+  $("mGroup").innerHTML = gdList("groups").map(o).join("") + `<option value="__add">➕ Add new group…</option>`;
+  $("mDesig").innerHTML = `<option value="">— none —</option>` + gdList("desigs").map(o).join("") + `<option value="__add">➕ Add new designation…</option>`;
+  if (g && g !== "__add" && gdList("groups").includes(g)) $("mGroup").value = g;
+  if (d && d !== "__add" && gdList("desigs").includes(d)) $("mDesig").value = d;
+}
+[["mGroup", "groups", "group"], ["mDesig", "desigs", "designation"]].forEach(([id, kind, word]) => {
+  const sel = $(id); let prev = sel.value;
+  sel.addEventListener("focus", () => { if (sel.value !== "__add") prev = sel.value; });
+  sel.addEventListener("change", async ev => {
+    if (sel.value !== "__add") { prev = sel.value; return; }
+    ev.stopPropagation();                    // stay on this box while the new name is typed
+    const name = await ask(`Add new ${word}`, `Type the new ${word} name. It is saved and can be chosen for any staff.`, { ok: "Add", input: "" });
+    if (!name) { sel.value = prev; return; }
+    const list = gdList(kind);
+    if (!list.some(x => x.toLowerCase() === name.toLowerCase())) { db.settings[kind] = [...list, name]; save(); toast(`${word[0].toUpperCase() + word.slice(1)} "${name}" added.`); }
+    fillGD(); sel.value = list.find(x => x.toLowerCase() === name.toLowerCase()) || name; prev = sel.value;
+  });
+});
 $("mClear").onclick = () => { clearStaffForm(); toast("Form cleared.", "info"); };
 $("mSave").onclick = () => {
   const s = {}; Object.entries(M).forEach(([k, i]) => s[k] = $(i).value.trim());
   if (!s.id || !s.name) return toast("Emp ID and Staff Name are required.", "err");
+  if (s.group === "__add" || s.desig === "__add") return toast("Choose a group and designation (or add a new one).", "err");
   if (s.basic === "" || !(+s.basic >= 0)) return toast("Enter a valid basic salary.", "err");
   const sameNo = s.clockNo && db.staff.find(x => x.id !== (editingId || s.id) && String(x.clockNo ?? "") === s.clockNo);
   if (sameNo) return toast(`Clock No ${s.clockNo} is already used by ${sameNo.name}.`, "err");
@@ -1529,7 +1559,7 @@ function renderStaff() {
       : `<tr><td colspan="8" class="c">No resigned staff.</td></tr>`) + "</tbody>";
 
   $("staffTable").querySelectorAll("[data-e]").forEach(b => b.onclick = () => {
-    const s = db.staff.find(x => x.id === b.dataset.e); Object.entries(M).forEach(([k, i]) => $(i).value = s[k] ?? "");
+    const s = db.staff.find(x => x.id === b.dataset.e); fillGD(); Object.entries(M).forEach(([k, i]) => $(i).value = s[k] ?? "");
     editingId = s.id; $("mId").disabled = true; window.scrollTo({ top: 0, behavior: "smooth" }); flash($("mId").closest(".card")); toast(`Editing ${s.name}.`, "info");
   });
   $("staffTable").querySelectorAll("[data-r]").forEach(b => b.onclick = async () => {
@@ -1634,7 +1664,7 @@ $("setSave").onclick = async () => {
 $("setReset").onclick = async () => {
   if (!await ask("Are you sure?", "Restore default rates? All contribution rates and payroll settings go back to the defaults (company name and month are kept). " +
     "This changes deductions for every staff in the payroll. Are you sure?", { ok: "Yes, restore", danger: true })) return;
-  const { company, month } = db.settings; db.settings = { ...structuredClone(DEFAULTS), company, month };
+  const { company, month, groups, desigs } = db.settings; db.settings = { ...structuredClone(DEFAULTS), company, month, groups, desigs };
   save(); refreshDropdowns(); renderSettings(); toast("Default rates restored.");
 };
 $("dBackup").onclick = () => {
@@ -1950,7 +1980,7 @@ const groupDefaults = g => g === "Permit Workers" ? { epfCat: "Foreign worker (2
   : { epfCat: "Below 60 (11%)", socsoCat: "Cat 1 (below 60)", eis: "Yes", l24: "Yes" };
 const deptGroup = d => /prod/i.test(d) ? "Permit Workers" : "Office Staff";
 function nextEmpId(group) {
-  const pre = GROUP_PREFIX[group] || "ST";
+  const pre = GROUP_PREFIX[group] || (String(group || "").split(/\s+/).map(w => w[0] || "").join("").toUpperCase().slice(0, 3) || "ST");
   const n = Math.max(0, ...db.staff.map(s => s.id.startsWith(pre) ? parseInt(s.id.slice(pre.length)) || 0 : 0));
   return pre + String(n + 1).padStart(2, "0");
 }

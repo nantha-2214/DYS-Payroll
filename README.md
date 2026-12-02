@@ -19,10 +19,13 @@ Single-file monthly payroll app for DYS (separate from the Contract Worker Payro
 - New month starts automatically on the 1st (can be switched off in Settings); Saved Records are kept
 - Any change to contribution rates or payroll settings asks "Are you sure?" first
 - Foreign-worker SOCSO (1.25%) is paid by the employer
+- Staff Master: add more Groups and Designations ("➕ Add new…" in each list)
 - Settings → Delete all staff data (type DELETE to confirm)
 - Admin login every time the app opens (with recovery code); welcome page; Back and Home buttons
 - Dashboard colours: Green & Yellow, Yellow & Blue, Blue, Maroon & Gold
 
-Works fully offline: the PDF and Excel tools are built into the file. Open `index.html` in Chrome or Edge.
+**Download for offline use:** [DYS-Payroll.html (latest)](https://github.com/nantha-2214/DYS-Payroll/releases/latest/download/DYS-Payroll.html) — save it, then double-click to open in Chrome, Edge or Safari. No internet needed after download.
+
+Works fully offline: the PDF and Excel tools are built into the file.
 All data is stored only in that browser — use **Settings → Backup** to keep a copy, and **Restore backup** to load your staff list.
 **This repository contains no staff data. Never upload backup files here.**
