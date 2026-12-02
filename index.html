@@ -453,9 +453,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   :root[data-skin="green"] { --brand: #1b5e20; --bar: #1b5e20; --bar2: #43a047; --bar-ink: #ffffff; --hi: #ffd600; --hi-ink: #1b5e20; --wish: #ffd600; }
   :root[data-skin="yellowblue"] { --brand: #1f3864; --bar: #f9a825; --bar2: #ffd54f; --bar-ink: #12284c; --hi: #1f3864; --hi-ink: #ffd54f; --wish: #1f3864; }
   :root[data-skin="maroon"] { --brand: #7b1f2b; --bar: #7b1f2b; --bar2: #a83244; --bar-ink: #ffffff; --hi: #ffc107; --hi-ink: #7b1f2b; --wish: #ffc107; }
+  :root[data-skin="greenblue"] { --brand: #1d6fd6; --bar: #22b07d; --bar2: #3b82f6; --bar-ink: #ffffff; --hi: #ffffff; --hi-ink: #1d6fd6; --wish: #fff7c2; }
+  :root[data-skin="teal"] { --brand: #0f766e; --bar: #0f766e; --bar2: #14b8a6; --bar-ink: #ffffff; --hi: #ff9f43; --hi-ink: #0f3d3a; --wish: #ffb766; }
+  :root[data-skin="purple"] { --brand: #5b21b6; --bar: #4c1d95; --bar2: #7c3aed; --bar-ink: #ffffff; --hi: #fcd34d; --hi-ink: #4c1d95; --wish: #fcd34d; }
+  :root[data-skin="orange"] { --brand: #c2410c; --bar: #ea580c; --bar2: #fb923c; --bar-ink: #ffffff; --hi: #1e3a8a; --hi-ink: #ffffff; --wish: #fff3c4; }
+  :root[data-skin="rose"] { --brand: #be123c; --bar: #be123c; --bar2: #f43f5e; --bar-ink: #ffffff; --hi: #ffe4e6; --hi-ink: #9f1239; --wish: #ffe4e6; }
+  :root[data-skin="graphite"] { --brand: #334155; --bar: #1e293b; --bar2: #475569; --bar-ink: #ffffff; --hi: #a3e635; --hi-ink: #1e293b; --wish: #bef264; }
   @media (prefers-color-scheme: dark) {
     :root[data-skin="green"]:not([data-theme="light"]) { --brand: #43a047; }
     :root[data-skin="maroon"]:not([data-theme="light"]) { --brand: #c75b68; }
+    :root[data-skin="greenblue"]:not([data-theme="light"]) { --brand: #60a5fa; }
+    :root[data-skin="teal"]:not([data-theme="light"]) { --brand: #2dd4bf; }
+    :root[data-skin="purple"]:not([data-theme="light"]) { --brand: #a78bfa; }
+    :root[data-skin="orange"]:not([data-theme="light"]) { --brand: #fb923c; }
+    :root[data-skin="rose"]:not([data-theme="light"]) { --brand: #fb7185; }
+    :root[data-skin="graphite"]:not([data-theme="light"]) { --brand: #94a3b8; }
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -482,6 +494,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     background: var(--brand); color: var(--brand-ink); font-size: 16px; line-height: 1; }
   nav button.on { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); font-weight: bold; box-shadow: 0 3px 10px rgba(0,0,0,.18); }
   nav button.on .ic { background: var(--hi); color: var(--hi-ink); }
+  /* menu buttons: border in the dashboard line colour (the line under the header) */
+  :root { --navline: var(--hi); }
+  :root[data-skin="greenblue"] { --navline: #22b07d; }
+  :root[data-skin="rose"] { --navline: #f43f5e; }
+  nav button { border: 2px solid var(--navline); }
+  nav button:hover { border-color: var(--navline); box-shadow: 0 0 0 2px color-mix(in srgb, var(--navline) 35%, transparent); }
+  nav button.on { border-color: var(--navline); }
   main { flex: 1; min-width: 0; padding: 16px; max-width: 1500px; }
   @media (max-width: 720px) {
     nav { flex-basis: 78px; padding: 10px 6px; gap: 6px; }
@@ -903,6 +922,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <button data-skin="yellowblue"><i style="background:linear-gradient(90deg,#f9a825 55%,#1f3864 55%)"></i>Yellow &amp; Blue</button>
       <button data-skin="blue"><i style="background:linear-gradient(90deg,#1f3864 55%,#ffd54f 55%)"></i>Blue (original)</button>
       <button data-skin="maroon"><i style="background:linear-gradient(90deg,#7b1f2b 55%,#ffc107 55%)"></i>Maroon &amp; Gold</button>
+      <button data-skin="greenblue"><i style="background:linear-gradient(90deg,#22b07d,#3b82f6)"></i>Light Green &amp; Blue</button>
+      <button data-skin="teal"><i style="background:linear-gradient(90deg,#0f766e 55%,#ff9f43 55%)"></i>Teal &amp; Orange</button>
+      <button data-skin="purple"><i style="background:linear-gradient(90deg,#4c1d95 55%,#fcd34d 55%)"></i>Purple &amp; Gold</button>
+      <button data-skin="orange"><i style="background:linear-gradient(90deg,#ea580c 55%,#1e3a8a 55%)"></i>Orange &amp; Navy</button>
+      <button data-skin="rose"><i style="background:linear-gradient(90deg,#be123c 55%,#ffe4e6 55%)"></i>Rose Pink</button>
+      <button data-skin="graphite"><i style="background:linear-gradient(90deg,#1e293b 55%,#a3e635 55%)"></i>Graphite &amp; Lime</button>
     </div>
   </div>
   <div class="card">
@@ -935,7 +960,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>window.PRELOAD = {"settings": {"company": "DYS Metal Engineering Sdn Bhd", "month": "October 2026", "workDays": 26, "hoursDay": 8, "otX": 1.5, "ceiling": 6000, "epfThreshold": 5000, "epf": [["Below 60 (11%)", 11.0, 13.0, 12.0], ["60 & above", 0.0, 4.0, 4.0], ["Foreign worker (2%)", 2.0, 2.0, 2.0], ["Not contributing", 0.0, 0.0, 0.0]], "socso": [["Cat 1 (below 60)", 0.5, 1.75], ["Cat 2 (60 & above)", 0.0, 1.25], ["Foreign worker (1.25%)", 0.0, 1.25], ["Not contributing", 0.0, 0.0]], "eis": [["Yes", 0.2, 0.2], ["No", 0.0, 0.0]], "l24": [["Yes", 0.75], ["No", 0.0]]}, "staff": [], "entries": {}};</script>
 <script>
 const KEY = "dys-payroll-govot";
-const APP_VERSION = "DYS Payroll v2.20 — 2 Dec 2026";
+const APP_VERSION = "DYS Payroll v2.22 — 2 Dec 2026";
 const DEFAULTS = {
   company: "Your Company", month: "October 2026",
   workDays: 26, hoursDay: 8, otX: 1.5, rdX: 2, phX: 3, ceiling: 6000, epfThreshold: 5000,
