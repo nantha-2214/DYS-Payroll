@@ -736,6 +736,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <label>Thumb Clock Nickname<input id="eNick" autocomplete="off" placeholder="name on the clock"></label>
       <label>Days Worked<select id="eDays"></select></label>
       <label>Sick Leave (days)<select id="eSick"></select></label>
+      <label>Paid Public Holiday (days)<select id="ePhol"></select></label>
       <label>Half Day Leave (no. of half days, deducted)<select id="eHalf"></select></label>
       <label>OT Hours (×1.5)<select id="eOt"></select></label>
       <label hidden>OT Hours — Rest Day (×2)<select id="eOtRd"></select></label>
@@ -943,7 +944,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   <div class="card">
     <h2>How salary is calculated</h2>
     <div class="note">
-      Absent days = Working days − Days Worked − Sick Leave. Earned Basic = Basic − Absent days × Daily rate (Basic ÷ 26, or the staff's own daily rate) − Half Day Leave × half the Daily rate.<br>
+      Absent days = Working days − Days Worked − Sick Leave − Paid Public Holiday. Earned Basic = Basic − Absent days × Daily rate (Basic ÷ 26, or the staff's own daily rate) − Half Day Leave × half the Daily rate.<br>
       OT Pay (Employment Act 1955) — hourly rate = Basic ÷ 26 ÷ 8. Normal day OT = hours × hourly × 1.5; Rest day OT = hours × hourly × 2; Public holiday OT = hours × hourly × 3. Gross = Earned Basic + OT Pay + Allowance.<br>
       EPF is on Earned Basic + Allowance (overtime is not EPF wages). SOCSO, EIS/SIP and Lindungan 24 Jam are on Earned Basic + Allowance + OT Pay.
       Official wage bands: EPF RM20 bands up to RM5,000, RM100 above, rounded up to RM1; SOCSO/EIS/L24J RM100 band mid-point, max RM5,950, to the nearest 5 sen.<br>
@@ -957,10 +958,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 </main>
 </div>
 
-<script>window.PRELOAD = {"settings": {"company": "DYS Metal Engineering Sdn Bhd", "month": "October 2026", "workDays": 26, "hoursDay": 8, "otX": 1.5, "ceiling": 6000, "epfThreshold": 5000, "epf": [["Below 60 (11%)", 11.0, 13.0, 12.0], ["60 & above", 0.0, 4.0, 4.0], ["Foreign worker (2%)", 2.0, 2.0, 2.0], ["Not contributing", 0.0, 0.0, 0.0]], "socso": [["Cat 1 (below 60)", 0.5, 1.75], ["Cat 2 (60 & above)", 0.0, 1.25], ["Foreign worker (1.25%)", 0.0, 1.25], ["Not contributing", 0.0, 0.0]], "eis": [["Yes", 0.2, 0.2], ["No", 0.0, 0.0]], "l24": [["Yes", 0.75], ["No", 0.0]]}, "staff": [], "entries": {}};</script>
+<script>window.PRELOAD = null;   // no staff data in the public copy — load your own with Settings → Restore backup</script>
 <script>
 const KEY = "dys-payroll-govot";
-const APP_VERSION = "DYS Payroll v2.22 — 2 Dec 2026";
+const APP_VERSION = "DYS Payroll v2.2 — 4 Dec 2026";
 const DEFAULTS = {
   company: "Your Company", month: "October 2026",
   workDays: 26, hoursDay: 8, otX: 1.5, rdX: 2, phX: 3, ceiling: 6000, epfThreshold: 5000,
@@ -1058,7 +1059,8 @@ document.addEventListener("click", ev => {
 
 function calc(st, e) {
   const s = db.settings, basic = +st.basic || 0;
-  const absent = Math.max(0, s.workDays - (+e.days || 0) - (+e.sick || 0));
+  // Paid Public Holiday days are paid (not absent), like sick leave
+  const absent = Math.max(0, s.workDays - (+e.days || 0) - (+e.sick || 0) - (+e.phol || 0));
   const daily = +st.dailyRate || r2(basic / s.workDays);
   // Half Day Leave: each half day is deducted at half the daily rate (keyed in separately from Days Worked)
   const halfDays = +e.half || 0, halfDed = r2(halfDays * daily / 2);
@@ -1115,7 +1117,7 @@ function autoPcb(st, gross, epfEmp) {
 }
 function defaultEntry(st) {
   const s = db.settings;
-  return { days: s.workDays, sick: 0, half: 0, ot: 0, otRd: 0, otPh: 0, allow: +st.allow || 0, epf: st.epfCat || s.epf[0][0], socso: st.socsoCat || s.socso[0][0],
+  return { days: s.workDays, sick: 0, phol: 0, half: 0, ot: 0, otRd: 0, otPh: 0, allow: +st.allow || 0, epf: st.epfCat || s.epf[0][0], socso: st.socsoCat || s.socso[0][0],
            eis: st.eis || "Yes", l24: st.l24 || "Yes", pcb: +st.pcb || 0, med: 0, adv: 0, other: 0 };
 }
 // Every save creates a new record with its own Entry ID (PR-00001, PR-00002, ...). IDs are never reused.
@@ -1177,6 +1179,7 @@ function refreshDropdowns() {
 opts($("eDays"), [...Array(32).keys()]);
 opts($("eSick"), [...Array(32).keys()]);
 opts($("eHalf"), [...Array(32).keys()]);
+opts($("ePhol"), [...Array(32).keys()]);
 ["eOt", "eOtRd", "eOtPh"].forEach(id => opts($(id), [...Array(201).keys()]));   // whole hours only
 $("amtList").innerHTML = [...[...Array(41).keys()].map(i => i * 25), ...[...Array(40).keys()].map(i => 1100 + i * 100)].map(v => `<option value="${v}">`).join("");
 
@@ -1201,11 +1204,11 @@ $("pgHome").disabled = true; $("pgWhere").textContent = "Home";
 $("wDate").textContent = new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // ---------------- key in
-const F = ["days", "sick", "half", "ot", "otRd", "otPh", "allow", "epf", "socso", "eis", "l24", "pcb", "med", "adv", "other"];
+const F = ["days", "sick", "phol", "half", "ot", "otRd", "otPh", "allow", "epf", "socso", "eis", "l24", "pcb", "med", "adv", "other"];
 const fid = k => "e" + k[0].toUpperCase() + k.slice(1);
 function formEntry() { const e = {}; F.forEach(k => e[k] = $(fid(k)).value); return e; }
 function fillForm(e) {
-  e = e || { days: db.settings.workDays, sick: 0, half: 0, ot: 0, otRd: 0, otPh: 0, allow: 0, epf: db.settings.epf[0][0], socso: db.settings.socso[0][0], eis: "Yes", l24: "Yes", pcb: 0, med: 0, adv: 0, other: 0 };
+  e = e || { days: db.settings.workDays, sick: 0, phol: 0, half: 0, ot: 0, otRd: 0, otPh: 0, allow: 0, epf: db.settings.epf[0][0], socso: db.settings.socso[0][0], eis: "Yes", l24: "Yes", pcb: 0, med: 0, adv: 0, other: 0 };
   F.forEach(k => {
     const el = $(fid(k)), v = e[k] ?? 0;
     if (el.tagName === "SELECT" && ![...el.options].some(o => o.value === String(v))) el.add(new Option(v, v));
@@ -1236,7 +1239,7 @@ $("eSave").onclick = () => {
   const id = $("eStaff").value;
   if (!id) return toast("Please select a staff name.", "err");
   const e = formEntry();
-  if ((+e.days) + (+e.sick) > 31) return toast("Days Worked + Sick Leave cannot exceed 31.", "err");
+  if ((+e.days) + (+e.sick) + (+e.phol || 0) > 31) return toast("Days Worked + Sick Leave + Public Holiday cannot exceed 31.", "err");
   if (["allow", "pcb", "med", "adv", "other"].some(k => +e[k] < 0)) return toast("Amounts cannot be negative.", "err");
   const st = db.staff.find(x => x.id === id);
   const cno = $("eClock").value.trim(), cnick = $("eNick").value.trim(), cname = $("eName").value.trim();
@@ -1268,16 +1271,16 @@ $("eName").addEventListener("change", () => {
 $("eClear").onclick = () => { $("eStaff").value = ""; fillForm(); toast("Form cleared.", "info"); };
 
 // ---------------- list
-const COLS = [["No"], ["Emp ID"], ["Staff Name"], ["Group"], ["Basic", "basic"], ["Days"], ["Sick"], ["Absent"], ["Half Days"], ["OT Hrs Normal"], ["OT Hrs Rest Day"], ["OT Hrs Public Hol"],
+const COLS = [["No"], ["Emp ID"], ["Staff Name"], ["Group"], ["Basic", "basic"], ["Days"], ["Sick"], ["Paid PH"], ["Absent"], ["Half Days"], ["OT Hrs Normal"], ["OT Hrs Rest Day"], ["OT Hrs Public Hol"],
   ["Half Day Ded.", "halfDed"], ["Allowance", "allow"], ["Earned Basic", "earned"], ["OT Normal ×1.5", "otN"], ["OT Rest Day ×2", "otR"], ["OT Public Hol ×3", "otP"], ["OT Pay", "otPay"], ["Gross", "gross"],
   ["EPF", "epfEmp"], ["EPF Empr", "epfEr"], ["SOCSO", "socsoEmp"], ["SOCSO Empr", "socsoEr"], ["EIS/SIP", "eisEmp"], ["EIS Empr", "eisEr"],
   ["L. 24 Jam", "l24"], ["PCB", "pcb"], ["Medical", "med"], ["Advance", "adv"], ["Others", "other"],
   ["Total Ded.", "totalDed"], ["NET SALARY", "net"], ["Empr Contrib.", "erTotal"], ["Entry ID"]];
-const CNT = [5, 6, 7, 8, 9, 10, 11];          // count-like columns (no RM format)
+const CNT = [5, 6, 7, 8, 9, 10, 11, 12];          // count-like columns (no RM format)
 const NETC = COLS.findIndex(c => c[1] === "net");
 function tableData() {
   const rs = rows();
-  const body = rs.map(({ st, e, c }, i) => [i + 1, st.id, st.name + (isActive(st) ? "" : " (Resigned)"), st.group || "", c.basic, +e.days, +e.sick, c.absent, +e.half || 0, +e.ot || 0, +e.otRd || 0, +e.otPh || 0,
+  const body = rs.map(({ st, e, c }, i) => [i + 1, st.id, st.name + (isActive(st) ? "" : " (Resigned)"), st.group || "", c.basic, +e.days, +e.sick, +e.phol || 0, c.absent, +e.half || 0, +e.ot || 0, +e.otRd || 0, +e.otPh || 0,
     c.halfDed, c.allow, c.earned, c.otN, c.otR, c.otP, c.otPay, c.gross, c.epfEmp, c.epfEr, c.socsoEmp, c.socsoEr, c.eisEmp, c.eisEr, c.l24, c.pcb, c.med, c.adv, c.other,
     c.totalDed, c.net, c.erTotal, e.rid || ""]);
   const tot = COLS.map((col, j) => (col[1] || CNT.includes(j)) ? r2(body.reduce((a, r) => a + r[j], 0)) : "");
@@ -1438,7 +1441,7 @@ function slipHTML(st, e) {
     <table class="info">
       <tr><td>Name</td><td>${esc(st.name)}</td><td>Emp ID</td><td>${esc(st.id)}</td></tr>
       <tr><td>Group</td><td>${esc(st.group || "")}${st.desig ? " / " + esc(st.desig) : ""}</td><td>EPF / SOCSO No</td><td>${esc(st.epfNo || "-")} / ${esc(st.socsoNo || "-")}</td></tr>
-      <tr><td>Bank</td><td>${esc(st.bank || "-")} ${esc(st.acc || "")}</td><td>Days/Sick/Absent/Half</td><td>${esc(e.days)} / ${esc(e.sick)} / ${c.absent} / ${esc(c.halfDays)}</td></tr>
+      <tr><td>Bank</td><td>${esc(st.bank || "-")} ${esc(st.acc || "")}</td><td>Days/Sick/PH/Absent/Half</td><td>${esc(e.days)} / ${esc(e.sick)} / ${esc(+e.phol || 0)} / ${c.absent} / ${esc(c.halfDays)}</td></tr>
       <tr><td>OT hours</td><td colspan="3">${(+e.ot || 0) + (+e.otRd || 0) + (+e.otPh || 0)} hrs (hourly rate RM ${rm(c.hourly)})</td></tr>
     </table>
     <div class="two">
@@ -1488,7 +1491,7 @@ function drawSlip(doc, st, e, top) {
     columnStyles: { 0: { textColor: 90, cellWidth: 22 }, 1: { fontStyle: "bold", cellWidth: 73 }, 2: { textColor: 90, cellWidth: 30 }, 3: { fontStyle: "bold" } },
     body: [["Name", st.name, "Emp ID", st.id],
            ["Group", (st.group || "") + (st.desig ? " / " + st.desig : ""), "EPF / SOCSO No", `${st.epfNo || "-"} / ${st.socsoNo || "-"}`],
-           ["Bank", ((st.bank || "-") + " " + (st.acc || "")).trim(), "Days/Sick/Absent/Half", `${e.days} / ${e.sick} / ${c.absent} / ${c.halfDays}`],
+           ["Bank", ((st.bank || "-") + " " + (st.acc || "")).trim(), "Days/Sick/PH/Absent/Half", `${e.days} / ${e.sick} / ${+e.phol || 0} / ${c.absent} / ${c.halfDays}`],
            ["OT hours", `${(+e.ot || 0) + (+e.otRd || 0) + (+e.otPh || 0)} hrs`, "Hourly rate", "RM " + rm(c.hourly)]] });
   const y = doc.lastAutoTable.finalY + 1.5, half = (W - 6) / 2;
   const box = (x, title, lines, foot) => doc.autoTable({ startY: y, margin: { left: x, right: 210 - x - half }, tableWidth: half,
@@ -1765,11 +1768,11 @@ function recordRows() {
 const when = iso => new Date(iso).toLocaleString("en-MY", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 function renderRecords() {
   const rs = recordRows();
-  $("recTable").innerHTML = `<thead><tr><th>Entry ID</th><th>Saved on</th><th>Month</th><th>Emp ID</th><th>Staff Name</th><th>Days</th><th>Sick</th><th>Half Days</th><th>OT Hrs</th><th>Gross</th><th>Deductions</th><th>Net Salary</th><th>Status</th></tr></thead><tbody>` +
+  $("recTable").innerHTML = `<thead><tr><th>Entry ID</th><th>Saved on</th><th>Month</th><th>Emp ID</th><th>Staff Name</th><th>Days</th><th>Sick</th><th>Paid PH</th><th>Half Days</th><th>OT Hrs</th><th>Gross</th><th>Deductions</th><th>Net Salary</th><th>Status</th></tr></thead><tbody>` +
     (rs.length ? rs.map(({ r, status }) => `<tr${status === "Current" ? "" : ' style="opacity:.6"'}><td><b>${esc(r.rid)}</b></td><td>${esc(when(r.at))}</td><td>${esc(r.month)}</td>
-      <td>${esc(r.staffId)}</td><td>${esc(r.name)}</td><td class="c">${esc(r.entry.days)}</td><td class="c">${esc(r.entry.sick)}</td><td class="c">${esc(+r.entry.half || 0)}</td><td class="c">${esc((+r.entry.ot || 0) + (+r.entry.otRd || 0) + (+r.entry.otPh || 0))}</td>
+      <td>${esc(r.staffId)}</td><td>${esc(r.name)}</td><td class="c">${esc(r.entry.days)}</td><td class="c">${esc(r.entry.sick)}</td><td class="c">${esc(+r.entry.phol || 0)}</td><td class="c">${esc(+r.entry.half || 0)}</td><td class="c">${esc((+r.entry.ot || 0) + (+r.entry.otRd || 0) + (+r.entry.otPh || 0))}</td>
       <td class="n">${rm(r.gross)}</td><td class="n">${rm(r.totalDed)}</td><td class="n net">${rm(r.net)}</td><td class="c">${status}</td></tr>`).join("")
-      : `<tr><td colspan="13" class="c">No saved records yet.</td></tr>`) + "</tbody>";
+      : `<tr><td colspan="14" class="c">No saved records yet.</td></tr>`) + "</tbody>";
 }
 $("rSearch").addEventListener("input", renderRecords);
 $("rShow").onchange = renderRecords;
@@ -1777,7 +1780,7 @@ function recordsWb() {
   const rs = recordRows();
   if (!rs.length) return null;
   const ws = XLSX.utils.json_to_sheet(rs.map(({ r, status }) => ({ "Entry ID": r.rid, "Saved on": when(r.at), Month: r.month, "Emp ID": r.staffId,
-    "Staff Name": r.name, Days: +r.entry.days, Sick: +r.entry.sick, "Half Day Leave": +r.entry.half || 0, "OT Hrs Normal": +r.entry.ot || 0, "OT Hrs Rest Day": +r.entry.otRd || 0, "OT Hrs Public Hol": +r.entry.otPh || 0, Allowance: +r.entry.allow || 0, PCB: +r.entry.pcb || 0,
+    "Staff Name": r.name, Days: +r.entry.days, Sick: +r.entry.sick, "Paid Public Holiday": +r.entry.phol || 0, "Half Day Leave": +r.entry.half || 0, "OT Hrs Normal": +r.entry.ot || 0, "OT Hrs Rest Day": +r.entry.otRd || 0, "OT Hrs Public Hol": +r.entry.otPh || 0, Allowance: +r.entry.allow || 0, PCB: +r.entry.pcb || 0,
     Medical: +r.entry.med || 0, Advance: +r.entry.adv || 0, "Others": +r.entry.other || 0, Gross: r.gross, Deductions: r.totalDed, "Net Salary": r.net, Status: status })));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Saved Records");
   return wb;
