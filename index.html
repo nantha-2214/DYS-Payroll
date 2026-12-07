@@ -946,7 +946,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div class="note">
       Absent days = Working days − Days Worked − Sick Leave − Paid Public Holiday. Earned Basic = Basic − Absent days × Daily rate (Basic ÷ 26, or the staff's own daily rate) − Half Day Leave × half the Daily rate.<br>
       OT Pay (Employment Act 1955) — hourly rate = Basic ÷ 26 ÷ 8. Normal day OT = hours × hourly × 1.5; Rest day OT = hours × hourly × 2; Public holiday OT = hours × hourly × 3. Gross = Earned Basic + OT Pay + Allowance.<br>
-      EPF is on Earned Basic + Allowance (overtime is not EPF wages). SOCSO, EIS/SIP and Lindungan 24 Jam are on Earned Basic + Allowance + OT Pay.
+      EPF, SOCSO, EIS/SIP and Lindungan 24 Jam are on the monthly salary only (Earned Basic) — allowance and overtime are not included.
       Official wage bands: EPF RM20 bands up to RM5,000, RM100 above, rounded up to RM1; SOCSO/EIS/L24J RM100 band mid-point, max RM5,950, to the nearest 5 sen.<br>
       PCB is automatic unless an amount is keyed in: yearly income (Gross × 12) less EPF (max RM4,000), self RM9,000, spouse RM4,000 (spouse not working) and RM2,000 per child,
       taxed at LHDN resident rates, less RM400 rebate if income ≤ RM35,000, ÷ 12. Non-resident = 30%. Set Tax status, Marital status and Children in Staff Master.
@@ -958,7 +958,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 </main>
 </div>
 
-<script>window.PRELOAD = null;   // no staff data in the public copy — load your own with Settings → Restore backup</script>
+<script>window.PRELOAD = null;</script>
 <script>
 const KEY = "dys-payroll-govot";
 const APP_VERSION = "DYS Payroll v2.2 — 4 Dec 2026";
@@ -1074,9 +1074,9 @@ function calc(st, e) {
   const otPay = r2(otN + otR + otP);
   const allow = +e.allow || 0, med = +e.med || 0, adv = +e.adv || 0, other = +e.other || 0;
   const gross = r2(earned + otPay + allow);
-  // EPF wages = salary actually earned + allowance (overtime is not EPF wages).
-  // SOCSO / EIS / Lindungan 24 Jam wages = salary earned + allowance + overtime.
-  const epfWage = r2(earned + allow), socWage = r2(earned + allow + otPay);
+  // EPF, SOCSO, EIS and Lindungan 24 Jam are on the monthly salary only (Earned Basic):
+  // allowance and overtime are NOT included (owner's instruction, 7 Dec 2026).
+  const epfWage = earned, socWage = earned;
   const band = epfWage <= 0 ? 0 : epfWage <= s.epfThreshold ? Math.ceil(epfWage / 20) * 20 : Math.ceil(epfWage / 100) * 100;
   const er = find(s.epf, e.epf);
   const epfEmp = Math.ceil(Math.round(band * er[1] / 100 * 1e6) / 1e6);
@@ -1289,7 +1289,7 @@ function tableData() {
 }
 // Short view: the columns needed to check pay and deductions, so EPF / SOCSO / EIS are on screen without scrolling.
 // Excel, PDF and Print always use all columns.
-const SHORT = ["No", "Emp ID", "Staff Name", "Days", "Absent", "Allowance", "Earned Basic", "OT Pay", "Gross", "EPF", "EPF Empr",
+const SHORT = ["No", "Emp ID", "Staff Name", "Days", "Paid PH", "Absent", "Allowance", "Earned Basic", "OT Pay", "Gross", "EPF", "EPF Empr",
   "SOCSO", "SOCSO Empr", "EIS/SIP", "L. 24 Jam", "PCB", "Total Ded.", "NET SALARY", "Entry ID"].map(n => COLS.findIndex(c => c[0] === n));
 function renderList(forceFull) {
   const full = forceFull || db.settings.listFull === true;
@@ -1450,7 +1450,7 @@ function slipHTML(st, e) {
         <tfoot>${line("Gross Pay", c.gross)}</tfoot></table>
       <table><thead><tr><th colspan="2">DEDUCTIONS (RM)</th></tr></thead><tbody>
         ${line("EPF", c.epfEmp)}${line("SOCSO", c.socsoEmp)}${line("EIS / SIP", c.eisEmp)}${line("Lindungan 24 Jam", c.l24)}
-        ${line("PCB (Tax)", c.pcb)}${line("Advance", c.adv)}${line("Others", c.other)}</tbody>
+        ${line("PCB (Tax)", c.pcb)}${c.med ? line("Medical", c.med) : ""}${line("Advance", c.adv)}${line("Others", c.other)}</tbody>
         <tfoot>${line("Total Deductions", c.totalDed)}</tfoot></table>
     </div>
     <div class="net"><span>NET SALARY</span><b>RM ${rm(c.net)}</b></div>
@@ -1501,7 +1501,7 @@ function drawSlip(doc, st, e, top) {
   box(L, "EARNINGS", [["Basic Salary", c.basic], ["Less: Absent", -c.absentDed], ...(c.halfDays ? [[`Less: Half Day Leave (${c.halfDays})`, -c.halfDed]] : []), ["Overtime Pay", c.otPay], ["Allowance", c.allow]], ["Gross Pay", c.gross]);
   const y1 = doc.lastAutoTable.finalY;
   box(L + half + 6, "DEDUCTIONS", [["EPF", c.epfEmp], ["SOCSO", c.socsoEmp], ["EIS / SIP", c.eisEmp], ["Lindungan 24 Jam", c.l24], ["PCB (Tax)", c.pcb],
-    ["Advance", c.adv], ["Others", c.other]], ["Total Deductions", c.totalDed]);
+    ...(c.med ? [["Medical", c.med]] : []), ["Advance", c.adv], ["Others", c.other]], ["Total Deductions", c.totalDed]);
   const ny = Math.max(y1, doc.lastAutoTable.finalY) + 3;
   doc.setFillColor(31, 56, 100); doc.rect(L, ny, W, 9, "F");
   doc.setTextColor(255); doc.setFont(undefined, "bold"); doc.setFontSize(11);
@@ -2146,7 +2146,13 @@ function showThumb(data, fileName) {
 // A new number becomes a new staff with its nickname; add the full name and basic salary once in Staff Master
 // (the staff is marked "add full name"). From then on the number is matched to that staff automatically.
 const titleCase = s => String(s || "").replace(/\b\w/g, c => c.toUpperCase());
+let thumbBusy = false;   // stops two clock files being applied at the same time (would add the same staff twice)
 async function applyThumb(data, fileName) {
+  if (thumbBusy) return toast("A clock file is already being applied — finish that one first.", "info");
+  thumbBusy = true;
+  try { await applyThumbNow(data, fileName); } finally { thumbBusy = false; }
+}
+async function applyThumbNow(data, fileName) {
   const monthName = new Date(data.year, data.month - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const taken = new Set();
   const list = data.people.map(p => {
@@ -2161,7 +2167,9 @@ async function applyThumb(data, fileName) {
     `${fresh.length ? `${fresh.length} new clock numbers will be added to the staff list. ` : "All clock numbers are already in the staff list. "}` +
     `Days worked and OT for ${worked.length} people go into the ${db.settings.month} payroll, and EPF, SOCSO, EIS and other deductions are calculated.`,
     { ok: "Apply", danger: !!warn })) return;
-  fresh.forEach(x => {
+  // the staff list may have changed while the question was open: link again by Clock No before adding anyone new
+  fresh.forEach(x => { if (x.p.no) x.st = db.staff.find(s => String(s.clockNo ?? "") === x.p.no) || null; });
+  fresh.filter(x => !x.st).forEach(x => {
     const group = deptGroup(x.p.dept), id = nextEmpId(group);
     x.st = { id, name: titleCase(x.p.nick), nick: x.p.nick, clockNo: x.p.no, needsName: true, group, desig: "", basic: 0, dailyRate: null, otRate: null,
       ...groupDefaults(group), allow: 0, pcb: null, epfNo: "", socsoNo: "", bank: "", acc: "" };
